@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const statuses = ["Confirmed", "Preparation", "In Progress", "Completed", "Rejected"];
+const statusTransitions = {
+  Pending: ["Confirmed", "Rejected"],
+  Confirmed: ["Preparation", "Rejected"],
+  Preparation: ["In Progress", "Rejected"],
+  "In Progress": ["Completed"],
+};
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -28,11 +33,11 @@ export default function DashboardPage() {
     let saved = {};
     try {
       saved = JSON.parse(sessionStorage.getItem("caterpro_user") || "{}");
-    } catch {}
+    } catch { }
     let tokenRole = "";
     try {
       tokenRole = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role;
-    } catch {}
+    } catch { }
     setUser(saved);
     setRole(tokenRole || saved.role || "customer");
     setPhone(saved.phone || "");
@@ -59,7 +64,7 @@ export default function DashboardPage() {
     try {
       const path = role === "manager" ? "/api/bookings/manager"
         : role === "admin" ? "/api/bookings/admin/all"
-        : "/api/bookings/my-bookings";
+          : "/api/bookings/my-bookings";
       const result = await request(path);
       setBookings(result.data || []);
       if (role === "customer") {
@@ -236,7 +241,9 @@ export default function DashboardPage() {
                           <label>Update status
                             <select disabled={busy === id} defaultValue="" onChange={e => e.target.value && updateStatus(id, e.target.value)}>
                               <option value="">Choose next status</option>
-                              {statuses.filter(s => s !== booking.status).map(s => <option key={s} value={s}>{s}</option>)}
+                              {(statusTransitions[booking.status] || []).map(s => (
+                                <option key={s} value={s}>{s}</option>
+                              ))}
                             </select>
                           </label>
                         </div>

@@ -1,69 +1,223 @@
-import Image from "next/image";
+
+"use client";
+
+import { useEffect, useState } from "react";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export default function Home() {
+  const [packages, setPackages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchPackages = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/packages`);
+        if (!response.ok) throw new Error("Unable to load packages");
+
+        const result = await response.json();
+        setPackages(result.data || []);
+      } catch {
+        setError("Packages are temporarily unavailable.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPackages();
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main>
+      
+
+      <section className="hero" id="home">
+        <div className="container hero-content">
+          <div className="hero-copy">
+            <span className="eyebrow">MAKE EVERY EVENT SPECIAL</span>
+            <h1>
+              Exceptional Food.
+              <br />
+              <span>Unforgettable</span> Moments.
+            </h1>
+            <p>
+              From corporate gatherings to family celebrations,
+              discover catering packages designed to make every occasion memorable.
+            </p>
+
+            <div className="hero-actions">
+              <a href="#packages" className="primary-button">
+                Explore Packages <span>→</span>
+              </a>
+              <a href="#how-it-works" className="secondary-button">
+                How It Works
+              </a>
+            </div>
+
+            <div className="hero-stats">
+              <div>
+                <strong>Quality</strong>
+                <span>Fresh ingredients</span>
+              </div>
+              <div>
+                <strong>Reliable</strong>
+                <span>Professional service</span>
+              </div>
+              <div>
+                <strong>Simple</strong>
+                <span>Easy online booking</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="hero-visual">
+            <div className="hero-food">
+              <div className="food-label">
+                <span>✦</span>
+                Crafted for your occasion
+              </div>
+              <div className="food-circle">
+                <div className="food-emoji">🍽️</div>
+              </div>
+              <div className="floating-card">
+                <span className="floating-icon">✓</span>
+                <div>
+                  <strong>Easy Booking</strong>
+                  <small>Plan your event with ease</small>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+      </section>
+
+      <section className="trust-strip">
+        <div className="container trust-content">
+          <span>PERFECT FOR EVERY OCCASION</span>
+          <div>Corporate Events</div>
+          <div>Weddings</div>
+          <div>Private Parties</div>
+          <div>Family Celebrations</div>
+        </div>
+      </section>
+
+      <section className="packages-section section-padding" id="packages">
+        <div className="container">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">OUR CATERING COLLECTION</span>
+              <h2>Explore Our Packages</h2>
+              <p>Find the perfect menu for your next event.</p>
+            </div>
+            <a href="/packages" className="text-link">
+              View All Packages →
+            </a>
+          </div>
+
+          {loading && (
+            <div className="loading-message">Loading catering packages...</div>
+          )}
+
+          {error && <div className="error-message">{error}</div>}
+
+          {!loading && !error && packages.length === 0 && (
+            <div className="empty-message">
+              <span>🍽️</span>
+              <h3>Packages coming soon</h3>
+              <p>Our catering collection will be available here shortly.</p>
+            </div>
+          )}
+
+          {!loading && packages.length > 0 && (
+            <div className="package-grid">
+              {packages.slice(0, 6).map((item) => (
+                <article className="package-card" key={item._id}>
+                  <div className="package-image">
+                    {item.image ? (
+                      <img src={item.image} alt={item.name} />
+                    ) : (
+                      <span className="package-placeholder">🍴</span>
+                    )}
+                    <span className="package-category">
+                      {item.category?.name || "Catering Package"}
+                    </span>
+                  </div>
+
+                  <div className="package-info">
+                    <h3>{item.name}</h3>
+                    <p className="package-description">
+                      {item.description ||
+                        item.additionalInfo ||
+                        "A carefully prepared catering package for your special occasion."}
+                    </p>
+
+                    <div className="package-details">
+                      <span>👥 Minimum {item.minGuests || 1} guests</span>
+                      <span>🍽️ {item.menuItems?.length || 0} menu items</span>
+                    </div>
+
+                    <div className="package-footer">
+                      <div className="package-price">
+                        <strong>৳{Number(item.pricePerPerson || 0).toLocaleString("en-BD")}</strong>
+                        <span>/ person</span>
+                      </div>
+                      <a href="/register" className="package-button">
+                        Book Now →
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="how-section section-padding" id="how-it-works">
+        <div className="container">
+          <div className="section-heading centered-heading">
+            <div>
+              <span className="eyebrow">SIMPLE & CONVENIENT</span>
+              <h2>How CaterPro Works</h2>
+              <p>Four simple steps to make your event memorable.</p>
+            </div>
+          </div>
+
+          <div className="steps-grid">
+            {[
+              ["01", "Explore Packages", "Browse catering packages and choose your preferred menu.", "🔍"],
+              ["02", "Book Your Event", "Provide your event date, location and guest count.", "📅"],
+              ["03", "Enjoy Your Event", "Our catering manager prepares and delivers your service.", "🍽️"],
+              ["04", "Pay After Service", "Complete your payment after your event service is finished.", "💳"],
+            ].map(([number, title, description, icon]) => (
+              <div className="step-card" key={number}>
+                <div className="step-top">
+                  <span className="step-number">{number}</span>
+                  <span className="step-icon">{icon}</span>
+                </div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="cta-section" id="about">
+        <div className="container cta-content">
+          <div>
+            <span className="eyebrow">LET&apos;S MAKE IT MEMORABLE</span>
+            <h2>Your Event Deserves Something Special.</h2>
+            <p>Discover a simpler way to organize your catering experience.</p>
+          </div>
+          <a href="/register" className="cta-button">
+            Start Planning Today →
           </a>
         </div>
-      </main>
-    </div>
+      </section>
+
+      
+    </main>
   );
 }

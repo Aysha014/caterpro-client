@@ -52,8 +52,15 @@ export default function PackageDetailsPage() {
     setNotice("");
 
     const token = sessionStorage.getItem("caterpro_token");
-    if (!token) {
+    const user = JSON.parse(sessionStorage.getItem("caterpro_user") || "null");
+
+    if (!token || !user) {
       router.push("/login");
+      return;
+    }
+
+    if (user.role !== "customer") {
+      setError("Only customer accounts can book catering packages.");
       return;
     }
 
@@ -95,7 +102,7 @@ export default function PackageDetailsPage() {
 
   return (
     <main className="detail-page">
-      
+
 
       <div className="detail-breadcrumb"><Link href="/packages">← All packages</Link><span>/</span>{item.category?.name || "Catering"}</div>
 

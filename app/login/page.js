@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -22,6 +22,7 @@ export default function LoginPage() {
 
       sessionStorage.setItem("caterpro_token", token);
       sessionStorage.setItem("caterpro_user", JSON.stringify(result.user));
+      window.dispatchEvent(new Event("caterpro-auth-change"));
 
       router.push("/dashboard");
     } catch (err) {

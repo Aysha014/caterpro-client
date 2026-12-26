@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -140,6 +140,7 @@ export default function DashboardPage() {
   function logout() {
     sessionStorage.removeItem("caterpro_token");
     sessionStorage.removeItem("caterpro_user");
+    window.dispatchEvent(new Event("caterpro-auth-change"));
     router.push("/login");
   }
 

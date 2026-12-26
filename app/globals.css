@@ -200,6 +200,7 @@ button { font: inherit; cursor: pointer; }
   font-size: 12px;
 }
 
+
 /* Hero image */
 
 .hero-visual {
@@ -217,15 +218,38 @@ button { font: inherit; cursor: pointer; }
   overflow: hidden;
   border-radius: 45% 45% 15px 15px;
   background: #e8bd8c;
-  box-shadow: 0 30px 70px rgba(60, 42, 25, .15);
+  box-shadow: 0 30px 70px rgba(60, 42, 25, 0.15);
 }
 
-.hero-food img { width: 100%; height: 100%; object-fit: cover; }
+/* Actual catering photograph */
+.hero-food img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Image overlay */
+.food-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.08),
+    transparent 45%,
+    rgba(0, 0, 0, 0.12)
+  );
+  pointer-events: none;
+}
 
 .food-label {
   position: absolute;
+  z-index: 2;
   top: 25px;
-  left: 25px;
+  left: 24px;
   padding: 11px 16px;
   border-radius: 30px;
   background: white;
@@ -237,7 +261,8 @@ button { font: inherit; cursor: pointer; }
 
 .food-circle {
   position: absolute;
-  right: -15px;
+  z-index: 2;
+  right: 24px;
   bottom: 30px;
   width: 120px;
   height: 120px;
@@ -252,20 +277,40 @@ button { font: inherit; cursor: pointer; }
   transform: rotate(10deg);
 }
 
-.food-emoji { font-size: 70px; }
+.food-emoji {
+  font-size: 70px;
+}
 
 .floating-card {
   position: absolute;
-  left: -35px;
-  bottom: 45px;
+  z-index: 2;
+  left: 24px;
+  bottom: 30px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 18px 23px;
   border-radius: 12px;
   background: white;
-  box-shadow: 0 15px 45px rgba(0, 0, 0, .12);
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.12);
   color: var(--foreground);
   font-size: 13px;
   font-weight: 800;
   border-left: 4px solid var(--orange);
+}
+
+.floating-card small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.floating-icon {
+  color: var(--green);
+  font-size: 22px;
+  font-weight: 900;
 }
 
 /* Trust strip */

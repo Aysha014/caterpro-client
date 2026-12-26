@@ -1,7 +1,5 @@
 ﻿import "./globals.css";
-import Navbar from "./components/Navbar";
-import Footer from "./components/Footer";
-import AIAssistant from "./components/AIAssistant";
+import SiteChrome from "./components/SiteChrome";
 
 export const metadata = {
   title: "CaterPro | Exceptional Catering, Made Simple",
@@ -13,10 +11,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
-        <Navbar />
-        {children}
-        <Footer />
-        <AIAssistant />
+        <SiteChrome>{children}</SiteChrome>
       </body>
     </html>
   );

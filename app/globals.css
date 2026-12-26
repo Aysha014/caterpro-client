@@ -2075,3 +2075,68 @@ button { font: inherit; cursor: pointer; }
     max-width: none;
   }
 }
+
+
+/* ===== ROLE-BASED DASHBOARD SIDEBAR ===== */
+
+.dashboard-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dashboard-sidebar .dashboard-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  margin: 0;
+  border-radius: 9px;
+  color: #c7c7bd;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .2s, color .2s;
+}
+
+.dashboard-sidebar .dashboard-nav-link:hover {
+  background: #35362f;
+  color: #fff;
+}
+
+.dashboard-sidebar .dashboard-nav-link.dashboard-nav-active {
+  background: #e65b35;
+  color: #fff;
+}
+
+.dashboard-nav-icon {
+  width: 20px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 17px;
+}
+
+@media (max-width: 700px) {
+  .dashboard-sidebar {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .dashboard-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .dashboard-sidebar .dashboard-nav-link {
+    min-width: 0;
+    padding: 11px 9px;
+    font-size: 11px;
+  }
+
+  .dashboard-nav-icon {
+    width: 17px;
+  }
+}

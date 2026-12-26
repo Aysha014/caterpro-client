@@ -25,8 +25,10 @@ export default function PackagesPage() {
   const [categoryError, setCategoryError] = useState("");
 
   // Load active categories
+    // Load active categories
   useEffect(() => {
     const controller = new AbortController();
+    let isActive = true;
 
     async function loadCategories() {
       try {
@@ -40,9 +42,12 @@ export default function PackagesPage() {
           throw new Error(result.message || "Could not load categories");
         }
 
-        setCategories(result.data || []);
+        if (isActive) {
+          setCategories(result.data || []);
+          setCategoryError("");
+        }
       } catch (err) {
-        if (err.name !== "AbortError") {
+        if (err.name !== "AbortError" && isActive) {
           setCategoryError("Categories could not be loaded.");
         }
       }
@@ -50,7 +55,10 @@ export default function PackagesPage() {
 
     loadCategories();
 
-    return () => controller.abort();
+    return () => {
+      isActive = false;
+      controller.abort();
+    };
   }, []);
 
   // Load filtered packages from the backend

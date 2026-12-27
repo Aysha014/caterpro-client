@@ -77,7 +77,9 @@ export default function CustomerBookingDetailsPage() {
       }
     }
 
-    if (id) loadDetails();
+    if (id) {
+      loadDetails();
+    }
   }, [id, router]);
 
   function logout() {
@@ -91,8 +93,39 @@ export default function CustomerBookingDetailsPage() {
     return `৳${Number(amount || 0).toLocaleString("en-BD")}`;
   }
 
+  const menuItems =
+    booking?.packageSnapshot?.menuItems ||
+    booking?.package?.menuItems ||
+    [];
+
+  const status = booking?.status || "Pending";
+
+  const statusClass = status.toLowerCase().replace(/\s+/g, "-");
+
+  const progressSteps = [
+    "Pending",
+    "Confirmed",
+    "Preparation",
+    "In Progress",
+    "Completed",
+  ];
+
+  const currentStep = progressSteps.indexOf(status);
+
   if (loading) {
-    return <div className="dashboard-page"><p>Loading booking details...</p></div>;
+    return (
+      <div className="dashboard-page">
+        <DashboardSidebar
+          role="customer"
+          user={user}
+          onLogout={logout}
+        />
+
+        <main className="dashboard-content">
+          <p>Loading booking details...</p>
+        </main>
+      </div>
+    );
   }
 
   return (
@@ -104,131 +137,269 @@ export default function CustomerBookingDetailsPage() {
       />
 
       <main className="dashboard-content">
-        <header className="dashboard-header">
-          <div>
-            <p>Customer Workspace</p>
-            <h1>Booking Details</h1>
-          </div>
+        <div className="booking-details-page">
           <Link
             href="/dashboard/customer/bookings"
-            className="booking-details-button"
+            className="booking-details-back"
           >
-            Back to Bookings
+            ← Back to My Bookings
           </Link>
-        </header>
 
-        {error ? (
-          <div className="error-message">{error}</div>
-        ) : booking ? (
-          <>
-            <section className="dashboard-card">
-              <div className="customer-booking-top">
-                <div>
-                  <span className="booking-card-label">BOOKING INFORMATION</span>
-                  <h2>
-                    {booking.packageSnapshot?.name ||
-                      booking.package?.name ||
-                      "Catering Package"}
-                  </h2>
-                  <p>{booking.eventType || "Catering Event"}</p>
-                </div>
+          <header className="booking-details-heading">
+            <p>Customer Workspace</p>
+            <h1>Booking Details</h1>
+          </header>
 
-                <span className="booking-status">
-                  {booking.status}
-                </span>
-              </div>
+          {error ? (
+            <div className="error-message">{error}</div>
+          ) : booking ? (
+            <>
+              {/* Booking Information */}
+              <section className="booking-detail-card">
+                <div className="booking-detail-hero">
+                  <div>
+                    <span className="booking-detail-label">
+                      BOOKING INFORMATION
+                    </span>
 
-              <div className="customer-booking-details">
-                <div>
-                  <span>Event Date</span>
-                  <strong>
-                    {booking.eventDate
-                      ? new Date(booking.eventDate).toLocaleDateString()
-                      : "—"}
-                  </strong>
-                </div>
-                <div>
-                  <span>Location</span>
-                  <strong>{booking.eventLocation || "—"}</strong>
-                </div>
-                <div>
-                  <span>Guest Count</span>
-                  <strong>{booking.guestCount || 0}</strong>
-                </div>
-                <div>
-                  <span>Price Per Person</span>
-                  <strong>
-                    {money(
-                      booking.pricePerPerson ??
-                      booking.packageSnapshot?.pricePerPerson
-                    )}
-                  </strong>
-                </div>
-              </div>
+                    <h2>
+                      {booking.packageSnapshot?.name ||
+                        booking.package?.name ||
+                        "Catering Package"}
+                    </h2>
 
-              <h3>Order Summary</h3>
-              <p>Package: {booking.packageSnapshot?.name || booking.package?.name || "Catering Package"}</p>
-              <p>Number of Guests: {booking.guestCount}</p>
-              <p>
-                <strong>Total Amount: {money(booking.totalAmount)}</strong>
-              </p>
+                    <p>{booking.eventType || "Catering Event"}</p>
+                  </div>
 
-              <h3>Special Instructions</h3>
-              <p>{booking.specialInstructions || "No special instructions."}</p>
-            </section>
-
-            <section className="dashboard-card">
-              <h2>Included Menu</h2>
-
-              {(booking.packageSnapshot?.menuItems ||
-                booking.package?.menuItems ||
-                []).length === 0 ? (
-                <p>Menu information is not available.</p>
-              ) : (
-                <div className="dashboard-list">
-                  {(booking.packageSnapshot?.menuItems ||
-                    booking.package?.menuItems ||
-                    []).map((item, index) => (
-                    <div key={item._id || index}>
-                      <strong>{item.name}</strong>
-                      <p>{item.foodCategory || "Menu Item"}</p>
-                      <p>{item.description || ""}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section className="dashboard-card">
-              <h2>Booking Progress</h2>
-              <p>Current Status: <strong>{booking.status}</strong></p>
-              <p>
-                Your booking progress is updated by the catering manager.
-              </p>
-            </section>
-
-            <section className="dashboard-card">
-              <h2>Payment Information</h2>
-              <p>
-                Payment Status:{" "}
-                <strong>{payment?.status || "Unpaid"}</strong>
-              </p>
-              <p>Amount: {money(payment?.amount || booking.totalAmount)}</p>
-              <p>Gateway: {payment?.gateway || "SSLCommerz"}</p>
-              <p>Transaction ID: {payment?.transactionId || "Not paid yet"}</p>
-
-              {booking.status === "Completed" &&
-                payment?.status !== "Paid" && (
-                  <Link
-                    href="/dashboard/customer/bookings"
-                    className="booking-details-button"
+                  <span
+                    className={`booking-detail-status ${statusClass}`}
                   >
-                    Return to My Bookings to Pay
-                  </Link>
+                    {status}
+                  </span>
+                </div>
+
+                <div className="booking-detail-info-grid">
+                  <div className="booking-detail-info">
+                    <span>Event Date</span>
+                    <strong>
+                      {booking.eventDate
+                        ? new Date(
+                            booking.eventDate
+                          ).toLocaleDateString()
+                        : "—"}
+                    </strong>
+                  </div>
+
+                  <div className="booking-detail-info">
+                    <span>Event Location</span>
+                    <strong>{booking.eventLocation || "—"}</strong>
+                  </div>
+
+                  <div className="booking-detail-info">
+                    <span>Guest Count</span>
+                    <strong>{booking.guestCount || 0}</strong>
+                  </div>
+
+                  <div className="booking-detail-info">
+                    <span>Price Per Person</span>
+                    <strong>
+                      {money(
+                        booking.pricePerPerson ??
+                          booking.packageSnapshot?.pricePerPerson
+                      )}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Order Summary */}
+                <div className="booking-order-summary">
+                  <h3>Order Summary</h3>
+
+                  <div className="booking-order-row">
+                    <span>Package</span>
+                    <strong>
+                      {booking.packageSnapshot?.name ||
+                        booking.package?.name ||
+                        "Catering Package"}
+                    </strong>
+                  </div>
+
+                  <div className="booking-order-row">
+                    <span>Number of Guests</span>
+                    <strong>{booking.guestCount || 0}</strong>
+                  </div>
+
+                  <div className="booking-order-row">
+                    <span>Price Per Person</span>
+                    <strong>
+                      {money(
+                        booking.pricePerPerson ??
+                          booking.packageSnapshot?.pricePerPerson
+                      )}
+                    </strong>
+                  </div>
+
+                  <div className="booking-order-row booking-order-total">
+                    <span>Total Amount</span>
+                    <strong>{money(booking.totalAmount)}</strong>
+                  </div>
+                </div>
+
+                {/* Special Instructions */}
+                <h3>Special Instructions</h3>
+
+                <div className="booking-instructions">
+                  {booking.specialInstructions ||
+                    "No special instructions provided."}
+                </div>
+              </section>
+
+              {/* Included Menu */}
+              <section className="booking-detail-card">
+                <h2>Included Menu</h2>
+
+                {menuItems.length === 0 ? (
+                  <p>Menu information is not available.</p>
+                ) : (
+                  <div className="booking-menu-grid">
+                    {menuItems.map((item, index) => (
+                      <div
+                        className="booking-menu-item"
+                        key={item._id || index}
+                      >
+                        <strong>{item.name}</strong>
+
+                        <span>
+                          {item.foodCategory || "Menu Item"}
+                        </span>
+
+                        <p>
+                          {item.description ||
+                            "No description available."}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
                 )}
+              </section>
+
+              {/* Booking Progress */}
+              <section className="booking-detail-card">
+                <h2>Booking Progress</h2>
+
+                <p>
+                  Current Status: <strong>{status}</strong>
+                </p>
+
+                <p>
+                  Your booking progress is updated by the catering
+                  manager.
+                </p>
+
+                <div className="booking-progress-track">
+                  {progressSteps.map((step, index) => {
+                    const isActive =
+                      currentStep >= 0 && index <= currentStep;
+
+                    return (
+                      <div
+                        key={step}
+                        className={`booking-progress-step ${
+                          isActive ? "active" : ""
+                        }`}
+                      >
+                        {step}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {status === "Rejected" && (
+                  <p className="profile-note">
+                    This booking was rejected by the catering manager.
+                  </p>
+                )}
+
+                {status === "Cancelled" && (
+                  <p className="profile-note">
+                    This booking has been cancelled.
+                  </p>
+                )}
+              </section>
+
+              {/* Payment Information */}
+              <section className="booking-detail-card">
+                <h2>Payment Information</h2>
+
+                <div className="booking-payment-summary">
+                  <div>
+                    <p>
+                      Payment Status:{" "}
+                      <strong>{payment?.status || "Unpaid"}</strong>
+                    </p>
+
+                    <p>
+                      Amount:{" "}
+                      <strong>
+                        {money(payment?.amount || booking.totalAmount)}
+                      </strong>
+                    </p>
+
+                    <p>
+                      Gateway:{" "}
+                      <strong>
+                        {payment?.gateway || "SSLCommerz"}
+                      </strong>
+                    </p>
+
+                    <p>
+                      Transaction ID:{" "}
+                      <strong>
+                        {payment?.transactionId || "Not paid yet"}
+                      </strong>
+                    </p>
+                  </div>
+
+                  {payment?.status === "Paid" ? (
+                    <span className="booking-payment-paid">
+                      ✓ Payment Successful
+                    </span>
+                  ) : (
+                    <span className="payment-waiting-label">
+                      {status === "Completed"
+                        ? "Payment is pending."
+                        : "Payment is available after service completion."}
+                    </span>
+                  )}
+                </div>
+
+                {status === "Completed" &&
+                  payment?.status !== "Paid" && (
+                    <div style={{ marginTop: "20px" }}>
+                      <Link
+                        href="/dashboard/customer/bookings"
+                        className="booking-detail-back-button"
+                      >
+                        Return to My Bookings to Pay
+                      </Link>
+                    </div>
+                  )}
+              </section>
+            </>
+          ) : (
+            <section className="booking-detail-card">
+              <h2>Booking Not Found</h2>
+              <p>We could not find this booking.</p>
+
+              <Link
+                href="/dashboard/customer/bookings"
+                className="booking-detail-back-button"
+              >
+                Back to My Bookings
+              </Link>
             </section>
-          </>
-        ) : null}
+          )}
+        </div>
       </main>
     </div>
   );

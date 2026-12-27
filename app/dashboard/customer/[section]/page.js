@@ -14,11 +14,17 @@ export default function CustomerSectionPage() {
   const [user, setUser] = useState(null);
   const [items, setItems] = useState([]);
   const [payments, setPayments] = useState([]);
+
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payingBookingId, setPayingBookingId] = useState(null);
+
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const titles = {
     bookings: "My Bookings",
@@ -38,15 +44,39 @@ export default function CustomerSectionPage() {
 
       try {
         const currentUser = savedUser ? JSON.parse(savedUser) : {};
+
         setUser(currentUser);
+        setName(currentUser.name || "");
         setPhone(currentUser.phone || "");
 
         if (section === "profile") {
-          setLoading(false);
-          return;
-        }
+          const response = await fetch(`${API}/api/profile/me`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            credentials: "include",
+          });
 
-        if (section === "bookings") {
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(
+              result.message || "Unable to load your profile."
+            );
+          }
+
+          setUser(result.data);
+          setName(result.data.name || "");
+          setPhone(result.data.phone || "");
+
+          sessionStorage.setItem(
+            "caterpro_user",
+            JSON.stringify({
+              ...currentUser,
+              ...result.data,
+            })
+          );
+        } else if (section === "bookings") {
           const [bookingResponse, paymentResponse] = await Promise.all([
             fetch(`${API}/api/bookings/my-bookings`, {
               headers: { Authorization: `Bearer ${token}` },
@@ -126,6 +156,70 @@ export default function CustomerSectionPage() {
     });
   }
 
+  async function updateProfile(e) {
+    e.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    if (!name.trim()) {
+      setError("Please enter your name.");
+      return;
+    }
+
+    if (name.trim().length < 2 || name.trim().length > 80) {
+      setError("Name must be between 2 and 80 characters.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const token = sessionStorage.getItem("caterpro_token");
+
+      const response = await fetch(`${API}/api/profile/me`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.trim(),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to update profile.");
+      }
+
+      const updatedUser = {
+        ...user,
+        ...result.data,
+      };
+
+      setUser(updatedUser);
+
+      sessionStorage.setItem(
+        "caterpro_user",
+        JSON.stringify(updatedUser)
+      );
+
+      window.dispatchEvent(new Event("caterpro-auth-change"));
+
+      setName(result.data.name || "");
+      setPhone(result.data.phone || "");
+      setSuccess("Your profile has been updated successfully.");
+    } catch (err) {
+      setError(err.message || "Unable to update profile.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function payBooking(booking) {
     if (!phone.trim()) {
       setError("Please enter your phone number before making payment.");
@@ -160,8 +254,7 @@ export default function CustomerSectionPage() {
       }
 
       const checkoutUrl =
-        result.data?.checkoutUrl ||
-        result.checkoutUrl;
+        result.data?.checkoutUrl || result.checkoutUrl;
 
       if (!checkoutUrl) {
         throw new Error("SSLCommerz checkout URL was not returned.");
@@ -199,14 +292,121 @@ export default function CustomerSectionPage() {
           </div>
         )}
 
+        {success && (
+          <div className="success-message">
+            {success}
+          </div>
+        )}
+
         {loading ? (
           <p>Loading...</p>
+        ) : section === "profile" ? (
+          <section className="dashboard-card customer-profile-card">
+            <div className="customer-profile-heading">
+              <div>
+                <span className="booking-card-label">
+                  ACCOUNT SETTINGS
+                </span>
+                <h2>Personal Information</h2>
+                <p>
+                  Manage your account information and contact details.
+                </p>
+              </div>
+
+              <div className="customer-profile-avatar">
+                {(name || user?.name || "C")
+                  .charAt(0)
+                  .toUpperCase()}
+              </div>
+            </div>
+
+            <form onSubmit={updateProfile}>
+              <div className="customer-profile-form">
+                <div className="customer-profile-field">
+                  <label htmlFor="customer-name">
+                    Full Name
+                  </label>
+
+                  <input
+                    id="customer-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Enter your full name"
+                    minLength={2}
+                    maxLength={80}
+                    required
+                  />
+                </div>
+
+                <div className="customer-profile-field">
+                  <label htmlFor="customer-email">
+                    Email Address
+                  </label>
+
+                  <input
+                    id="customer-email"
+                    type="email"
+                    value={user?.email || ""}
+                    readOnly
+                    disabled
+                  />
+
+                  <small>
+                    Email address cannot be changed here.
+                  </small>
+                </div>
+
+                <div className="customer-profile-field">
+                  <label htmlFor="customer-phone">
+                    Phone Number
+                  </label>
+
+                  <input
+                    id="customer-phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="Enter your phone number"
+                    maxLength={20}
+                  />
+                </div>
+
+                <div className="customer-profile-field">
+                  <label htmlFor="customer-role">
+                    Account Role
+                  </label>
+
+                  <input
+                    id="customer-role"
+                    type="text"
+                    value="Customer"
+                    readOnly
+                    disabled
+                  />
+                </div>
+              </div>
+
+              <div className="customer-profile-actions">
+                <button
+                  type="submit"
+                  className="booking-pay-button"
+                  disabled={saving}
+                >
+                  {saving ? "Saving Changes..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </section>
         ) : section === "bookings" ? (
           <div className="dashboard-list">
             {items.length === 0 ? (
               <div className="dashboard-card">
                 <h3>No bookings yet</h3>
-                <p>Explore our catering packages and make your first booking.</p>
+                <p>
+                  Explore our catering packages and make your first booking.
+                </p>
+
                 <button
                   type="button"
                   className="booking-details-button"
@@ -267,9 +467,7 @@ export default function CustomerSectionPage() {
 
                       <div>
                         <span>Location</span>
-                        <strong>
-                          {booking.eventLocation || "—"}
-                        </strong>
+                        <strong>{booking.eventLocation || "—"}</strong>
                       </div>
 
                       <div>
@@ -285,7 +483,8 @@ export default function CustomerSectionPage() {
 
                     <div className="customer-booking-bottom">
                       <span>
-                        Booking: <strong>{booking.status || "Pending"}</strong>
+                        Booking:{" "}
+                        <strong>{booking.status || "Pending"}</strong>
                       </span>
 
                       <button
@@ -303,7 +502,7 @@ export default function CustomerSectionPage() {
 
                     <div className="booking-payment-area">
                       <div>
-                        <span>Payment Status: </span>
+                        <span>Payment Status</span>
                         <strong>{paymentStatus}</strong>
                       </div>
 
@@ -365,7 +564,8 @@ export default function CustomerSectionPage() {
                   <p>Gateway: {payment.gateway || "SSLCommerz"}</p>
 
                   <p>
-                    Status: <strong>{payment.status || "—"}</strong>
+                    Status:{" "}
+                    <strong>{payment.status || "—"}</strong>
                   </p>
 
                   <p>
@@ -380,32 +580,7 @@ export default function CustomerSectionPage() {
               ))
             )}
           </div>
-        ) : (
-          <section className="dashboard-card">
-            <h2>Account Information</h2>
-
-            <p>
-              <strong>Name:</strong> {user?.name || "Not available"}
-            </p>
-
-            <p>
-              <strong>Email:</strong> {user?.email || "Not available"}
-            </p>
-
-            <p>
-              <strong>Phone:</strong> {user?.phone || "Not available"}
-            </p>
-
-            <p>
-              <strong>Role:</strong> Customer
-            </p>
-
-            <p className="profile-note">
-              Profile editing will be connected after we add the backend
-              profile update endpoint.
-            </p>
-          </section>
-        )}
+        ) : null}
       </main>
     </div>
   );

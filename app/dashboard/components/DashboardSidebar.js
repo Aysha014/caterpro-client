@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 
 const navigation = {
   customer: [
-    { label: "Overview", href: "/dashboard/customer", icon: "⌂" },
+    { label: "Overview", href: "/dashboard", icon: "⌂" },
     { label: "Explore Packages", href: "/dashboard/customer/packages", icon: "◇" },
     { label: "My Bookings", href: "/dashboard/customer/bookings", icon: "▤" },
     { label: "Payment History", href: "/dashboard/customer/payments", icon: "৳" },
@@ -50,7 +50,7 @@ export default function DashboardSidebar({ role, user, onLogout }) {
 
   return (
     <aside className="dashboard-sidebar">
-      <Link href={`/dashboard/${role}`} className="dashboard-brand">
+      <Link href="/dashboard" className="dashboard-brand">
         Cater<span>Pro</span>
       </Link>
 
@@ -59,9 +59,9 @@ export default function DashboardSidebar({ role, user, onLogout }) {
       <nav className="dashboard-navigation">
         {links.map((item) => {
           const active =
-            pathname === item.href ||
-            (item.href !== `/dashboard/${role}` &&
-              pathname.startsWith(`${item.href}/`));
+  pathname === item.href ||
+  (item.href !== "/dashboard" &&
+    pathname.startsWith(`${item.href}/`));
 
           return (
             <Link

@@ -2692,3 +2692,141 @@ button { font: inherit; cursor: pointer; }
     width: 100%;
   }
 }
+
+
+
+/* CUSTOMER PROFILE */
+
+.customer-profile-card {
+  max-width: 850px;
+}
+
+.customer-profile-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 25px;
+  margin-bottom: 25px;
+  border-bottom: 1px solid #eee9e1;
+}
+
+.customer-profile-heading h2 {
+  color: #25251f;
+  font-size: 21px;
+  font-weight: 800;
+  margin: 8px 0;
+}
+
+.customer-profile-heading p {
+  color: #77736b;
+  font-size: 13px;
+  margin: 0;
+}
+
+.customer-profile-avatar {
+  width: 65px;
+  height: 65px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e7f0e6;
+  color: #354c39;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.customer-profile-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.customer-profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.customer-profile-field label {
+  color: #354c39;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.customer-profile-field input {
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 13px;
+  border: 1px solid #e7e1d7;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #25251f;
+  font-size: 13px;
+}
+
+.customer-profile-field input:focus {
+  border-color: #54765a;
+  box-shadow: 0 0 0 3px rgba(84, 118, 90, 0.1);
+}
+
+.customer-profile-field input:disabled {
+  background: #f5f3ee;
+  color: #77736b;
+  cursor: not-allowed;
+}
+
+.customer-profile-field small {
+  color: #88847c;
+  font-size: 11px;
+}
+
+.customer-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid #eee9e1;
+}
+
+.customer-profile-actions button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.success-message {
+  padding: 13px 16px;
+  margin-bottom: 20px;
+  border: 1px solid #c9e5ce;
+  border-radius: 8px;
+  background: #eaf6ec;
+  color: #347044;
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .customer-profile-form {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-profile-heading {
+    align-items: flex-start;
+  }
+
+  .customer-profile-avatar {
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+  }
+
+  .customer-profile-actions {
+    justify-content: stretch;
+  }
+
+  .customer-profile-actions button {
+    width: 100%;
+  }
+}

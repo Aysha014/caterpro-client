@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import DashboardSidebar from "./components/DashboardSidebar";
 
 import CustomerDashboard from "./components/CustomerDashboard";
 import ManagerDashboard from "./components/ManagerDashboard";
@@ -210,40 +211,11 @@ export default function DashboardPage() {
 
   return (
     <main className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <Link href="/" className="dashboard-brand">
-          cater<span>pro.</span>
-        </Link>
-
-        <div className="dashboard-nav-label">WORKSPACE</div>
-
-        <Link href="/dashboard" className="dashboard-nav-active">
-          Overview
-        </Link>
-
-        <Link href="/packages" className="dashboard-nav-link">
-          Explore packages
-        </Link>
-
-        <Link href="/" className="dashboard-nav-link">
-          Homepage
-        </Link>
-
-        <div className="dashboard-sidebar-bottom">
-          <div className="dashboard-avatar">
-            {(user.name || "U").charAt(0).toUpperCase()}
-          </div>
-
-          <div className="dashboard-user-info">
-            <strong>{user.name || "User"}</strong>
-            <span>{role}</span>
-          </div>
-
-          <button onClick={logout} className="dashboard-logout">
-            Logout
-          </button>
-        </div>
-      </aside>
+      <DashboardSidebar
+  role={role}
+  user={user}
+  onLogout={logout}
+/>
 
       <section className="dashboard-content">
         <header className="dashboard-header">

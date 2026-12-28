@@ -19,6 +19,7 @@ export default function DashboardPage() {
   const [role, setRole] = useState("customer");
   const [bookings, setBookings] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [managerPackages, setManagerPackages] = useState([]);
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -76,21 +77,33 @@ export default function DashboardPage() {
     return result;
   }
 
-  async function loadDashboard() {
-    setLoading(true);
-    setError("");
+  
+async function loadDashboard() {
+  setLoading(true);
+  setError("");
 
-    try {
+  try {
+    if (role === "manager") {
+      const [bookingResult, packageResult, paymentResult] =
+        await Promise.all([
+          request("/api/bookings/manager"),
+          request("/api/packages/my-packages"),
+          request("/api/payments/manager"),
+        ]);
+
+      setBookings(bookingResult.data || []);
+      setManagerPackages(packageResult.data || []);
+      setPayments(paymentResult.data || []);
+    } else {
       const path =
-        role === "manager"
-          ? "/api/bookings/manager"
-          : role === "admin"
-            ? "/api/bookings/admin/all"
-            : "/api/bookings/my-bookings";
+        role === "admin"
+          ? "/api/bookings/admin/all"
+          : "/api/bookings/my-bookings";
 
       const result = await request(path);
 
       setBookings(result.data || []);
+      setManagerPackages([]);
 
       if (role === "customer") {
         try {
@@ -99,13 +112,17 @@ export default function DashboardPage() {
         } catch {
           setPayments([]);
         }
+      } else {
+        setPayments([]);
       }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
     }
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
   }
+}
+
 
   useEffect(() => {
     if (user) loadDashboard();
@@ -257,15 +274,17 @@ export default function DashboardPage() {
         )}
 
         {role === "manager" && (
-          <ManagerDashboard
-            bookings={bookings}
-            loading={loading}
-            busy={busy}
-            money={money}
-            updateStatus={updateStatus}
-            loadDashboard={loadDashboard}
-          />
-        )}
+  <ManagerDashboard
+    bookings={bookings}
+    packages={managerPackages}
+    payments={payments}
+    loading={loading}
+    busy={busy}
+    money={money}
+    updateStatus={updateStatus}
+    loadDashboard={loadDashboard}
+  />
+)}
 
         {role === "admin" && (
           <AdminDashboard

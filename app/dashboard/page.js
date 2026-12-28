@@ -77,52 +77,53 @@ export default function DashboardPage() {
     return result;
   }
 
-  
-async function loadDashboard() {
-  setLoading(true);
-  setError("");
+  async function loadDashboard() {
+    setLoading(true);
+    setError("");
 
-  try {
-    if (role === "manager") {
-      const [bookingResult, packageResult, paymentResult] =
-        await Promise.all([
-          request("/api/bookings/manager"),
-          request("/api/packages/my-packages"),
-          request("/api/payments/manager"),
-        ]);
+    try {
+      if (role === "manager") {
+        const [bookingResult, packageResult, paymentResult] =
+          await Promise.all([
+            request("/api/bookings/manager"),
+            request("/api/packages/my-packages"),
+            request("/api/payments/manager"),
+          ]);
 
-      setBookings(bookingResult.data || []);
-      setManagerPackages(packageResult.data || []);
-      setPayments(paymentResult.data || []);
-    } else {
-      const path =
-        role === "admin"
-          ? "/api/bookings/admin/all"
-          : "/api/bookings/my-bookings";
+        setBookings(bookingResult.data || []);
+        setManagerPackages(packageResult.data || []);
+        setPayments(paymentResult.data || []);
+      } else {
+        const path =
+          role === "admin"
+            ? "/api/bookings/admin/all"
+            : "/api/bookings/my-bookings";
 
-      const result = await request(path);
+        const result = await request(path);
 
-      setBookings(result.data || []);
-      setManagerPackages([]);
+        setBookings(result.data || []);
+        setManagerPackages([]);
 
-      if (role === "customer") {
-        try {
-          const paymentResult = await request("/api/payments/my-payments");
-          setPayments(paymentResult.data || []);
-        } catch {
+        if (role === "customer") {
+          try {
+            const paymentResult = await request(
+              "/api/payments/my-payments"
+            );
+
+            setPayments(paymentResult.data || []);
+          } catch {
+            setPayments([]);
+          }
+        } else {
           setPayments([]);
         }
-      } else {
-        setPayments([]);
       }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-  } catch (err) {
-    setError(err.message);
-  } finally {
-    setLoading(false);
   }
-}
-
 
   useEffect(() => {
     if (user) loadDashboard();
@@ -173,6 +174,7 @@ async function loadDashboard() {
 
     setBusy(booking._id);
     setError("");
+    setNotice("");
 
     try {
       const result = await request("/api/payments/initiate", {
@@ -180,24 +182,21 @@ async function loadDashboard() {
         body: JSON.stringify({
           bookingId: booking._id,
           customerName: user?.name || "CaterPro Customer",
-          customerPhone: phone,
+          customerPhone: phone.trim(),
         }),
       });
 
-      const url =
-        result.GatewayPageURL ||
-        result.gatewayPageURL ||
-        result.data?.GatewayPageURL ||
-        result.data?.gatewayPageURL ||
-        result.url;
+      // Backend returns the checkout URL inside data.checkoutUrl.
+      const checkoutUrl =
+        result.data?.checkoutUrl || result.checkoutUrl;
 
-      if (!url) {
+      if (!checkoutUrl) {
         throw new Error(
           "Payment gateway URL unavailable. Check SSLCommerz configuration."
         );
       }
 
-      window.location.href = url;
+      window.location.href = checkoutUrl;
     } catch (err) {
       setError(err.message);
       setBusy("");
@@ -229,16 +228,20 @@ async function loadDashboard() {
   return (
     <main className="dashboard-page">
       <DashboardSidebar
-  role={role}
-  user={user}
-  onLogout={logout}
-/>
+        role={role}
+        user={user}
+        onLogout={logout}
+      />
 
       <section className="dashboard-content">
         <header className="dashboard-header">
           <div>
-            <span className="dashboard-eyebrow">CATERPRO WORKSPACE</span>
+            <span className="dashboard-eyebrow">
+              CATERPRO WORKSPACE
+            </span>
+
             <h1>{dashboardTitle}</h1>
+
             <p>
               Welcome back, {user.name || "there"}. Here's what's happening.
             </p>
@@ -248,15 +251,23 @@ async function loadDashboard() {
             <span className="dashboard-role">{role}</span>
 
             {role === "customer" && (
-              <Link href="/packages" className="dashboard-primary-link">
+              <Link
+                href="/packages"
+                className="dashboard-primary-link"
+              >
                 Explore packages
               </Link>
             )}
           </div>
         </header>
 
-        {error && <div className="dashboard-alert">{error}</div>}
-        {notice && <div className="dashboard-notice">{notice}</div>}
+        {error && (
+          <div className="dashboard-alert">{error}</div>
+        )}
+
+        {notice && (
+          <div className="dashboard-notice">{notice}</div>
+        )}
 
         {role === "customer" && (
           <CustomerDashboard
@@ -274,17 +285,17 @@ async function loadDashboard() {
         )}
 
         {role === "manager" && (
-  <ManagerDashboard
-    bookings={bookings}
-    packages={managerPackages}
-    payments={payments}
-    loading={loading}
-    busy={busy}
-    money={money}
-    updateStatus={updateStatus}
-    loadDashboard={loadDashboard}
-  />
-)}
+          <ManagerDashboard
+            bookings={bookings}
+            packages={managerPackages}
+            payments={payments}
+            loading={loading}
+            busy={busy}
+            money={money}
+            updateStatus={updateStatus}
+            loadDashboard={loadDashboard}
+          />
+        )}
 
         {role === "admin" && (
           <AdminDashboard

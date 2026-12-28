@@ -7,14 +7,14 @@ import { usePathname } from "next/navigation";
 const navigation = {
     customer: [
         { label: "Overview", href: "/dashboard", icon: "⌂" },
-        { label: "Explore Packages", href: "/dashboard/customer/packages", icon: "◇" },
+        { label: "Explore Packages", href: "/packages", icon: "◇" },
         { label: "My Bookings", href: "/dashboard/customer/bookings", icon: "▤" },
         { label: "Payment History", href: "/dashboard/customer/payments", icon: "৳" },
         { label: "My Profile", href: "/dashboard/customer/profile", icon: "♙" },
     ],
 
     manager: [
-        { label: "Overview", href: "/dashboard/manager", icon: "⌂" },
+        { label: "Overview", href: "/dashboard", icon: "⌂" },
         { label: "My Packages", href: "/dashboard/manager/packages", icon: "◇" },
         { label: "Booking Requests", href: "/dashboard/manager/bookings", icon: "▤" },
         { label: "Events", href: "/dashboard/manager/events", icon: "▣" },
@@ -23,7 +23,7 @@ const navigation = {
     ],
 
     admin: [
-        { label: "Overview", href: "/dashboard/admin", icon: "⌂" },
+        { label: "Overview", href: "/dashboard", icon: "⌂" },
         { label: "Managers", href: "/dashboard/admin/managers", icon: "♙" },
         { label: "Customers", href: "/dashboard/admin/customers", icon: "♙" },
         { label: "All Packages", href: "/dashboard/admin/packages", icon: "◇" },
@@ -54,18 +54,18 @@ export default function DashboardSidebar({ role, user, onLogout }) {
                 Cater<span>Pro</span>
             </Link>
 
-            <div className="dashboard-nav-label">WORKSPACE</div>
+            <div className="dashboard-nav-label">
+                WORKSPACE
+            </div>
 
             <nav className="dashboard-navigation">
                 {links.map((item) => {
-                    const isOverview =
-                        item.href === "/dashboard" ||
-                        item.href === "/dashboard/manager";
+                    const isOverview = item.href === "/dashboard";
 
                     const active = isOverview
-                        ? pathname === item.href
+                        ? pathname === "/dashboard"
                         : pathname === item.href ||
-                        pathname.startsWith(`${item.href}/`);
+                          pathname.startsWith(`${item.href}/`);
 
                     return (
                         <Link
@@ -77,7 +77,10 @@ export default function DashboardSidebar({ role, user, onLogout }) {
                                     : "dashboard-nav-link"
                             }
                         >
-                            <span className="dashboard-nav-icon">{item.icon}</span>
+                            <span className="dashboard-nav-icon">
+                                {item.icon}
+                            </span>
+
                             <span>{item.label}</span>
                         </Link>
                     );
@@ -85,7 +88,9 @@ export default function DashboardSidebar({ role, user, onLogout }) {
             </nav>
 
             <div className="dashboard-sidebar-bottom">
-                <div className="dashboard-avatar">{initials || "C"}</div>
+                <div className="dashboard-avatar">
+                    {initials || "C"}
+                </div>
 
                 <div className="dashboard-user-info">
                     <strong>{displayName}</strong>

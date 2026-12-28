@@ -1,4 +1,4 @@
-
+﻿
 @import "tailwindcss";
 
 :root {
@@ -988,7 +988,7 @@ button { font: inherit; cursor: pointer; }
 .dashboard-role{background:#eee9df;padding:8px 13px;border-radius:30px;text-transform:capitalize;font-size:12px;font-weight:700}
 .dashboard-primary-link{display:inline-block;background:#e65b35;color:#fff;text-decoration:none;border:0;border-radius:7px;padding:12px 17px;font-size:12px;font-weight:750}
 .dashboard-primary-link:hover{background:#c94a29}
-.dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px}
+.dashboard-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
 .dashboard-stat{background:#fff;border:1px solid #ece9e1;border-radius:12px;padding:21px;display:flex;flex-direction:column;gap:9px;min-width:0}
 .dashboard-stat>span,.dashboard-booking-details span{font-size:9px;letter-spacing:1.1px;font-weight:800;color:#929087}
 .dashboard-stat strong{font-size:27px;letter-spacing:-1px;overflow-wrap:anywhere}
@@ -3496,5 +3496,60 @@ button { font: inherit; cursor: pointer; }
 
   .manager-profile-save {
     width: 100%;
+  }
+}
+
+.admin-overview-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.admin-overview-stats .dashboard-stat {
+  min-width: 0;
+  padding: 24px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e9e5df;
+  box-shadow: 0 5px 20px rgba(35, 29, 22, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-overview-stats .dashboard-stat:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(35, 29, 22, 0.08);
+}
+
+.admin-overview-stats .dashboard-stat span {
+  display: block;
+  color: #77716a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.admin-overview-stats .dashboard-stat strong {
+  display: block;
+  margin: 14px 0 8px;
+  color: #25221e;
+  font-size: 29px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.admin-overview-stats .dashboard-stat small {
+  color: #918a81;
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .admin-overview-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-overview-stats {
+    grid-template-columns: 1fr;
   }
 }

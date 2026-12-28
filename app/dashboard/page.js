@@ -12,6 +12,15 @@ import AdminDashboard from "./components/AdminDashboard";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+const emptyAdminOverview = {
+  totalCustomers: 0,
+  totalManagers: 0,
+  totalPackages: 0,
+  totalBookings: 0,
+  totalCompletedEvents: 0,
+  totalRevenueReceived: 0,
+};
+
 export default function DashboardPage() {
   const router = useRouter();
 
@@ -20,6 +29,7 @@ export default function DashboardPage() {
   const [bookings, setBookings] = useState([]);
   const [payments, setPayments] = useState([]);
   const [managerPackages, setManagerPackages] = useState([]);
+  const [adminOverview, setAdminOverview] = useState(emptyAdminOverview);
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -93,28 +103,32 @@ export default function DashboardPage() {
         setBookings(bookingResult.data || []);
         setManagerPackages(packageResult.data || []);
         setPayments(paymentResult.data || []);
-      } else {
-        const path =
-          role === "admin"
-            ? "/api/bookings/admin/all"
-            : "/api/bookings/my-bookings";
+      } else if (role === "admin") {
+        const [bookingResult, overviewResult] = await Promise.all([
+          request("/api/bookings/admin/all"),
+          request("/api/admin/overview"),
+        ]);
 
-        const result = await request(path);
+        setBookings(bookingResult.data || []);
+        setAdminOverview({
+          ...emptyAdminOverview,
+          ...overviewResult.data,
+        });
+        setManagerPackages([]);
+        setPayments([]);
+      } else {
+        const result = await request("/api/bookings/my-bookings");
 
         setBookings(result.data || []);
         setManagerPackages([]);
 
-        if (role === "customer") {
-          try {
-            const paymentResult = await request(
-              "/api/payments/my-payments"
-            );
+        try {
+          const paymentResult = await request(
+            "/api/payments/my-payments"
+          );
 
-            setPayments(paymentResult.data || []);
-          } catch {
-            setPayments([]);
-          }
-        } else {
+          setPayments(paymentResult.data || []);
+        } catch {
           setPayments([]);
         }
       }
@@ -186,7 +200,6 @@ export default function DashboardPage() {
         }),
       });
 
-      // Backend returns the checkout URL inside data.checkoutUrl.
       const checkoutUrl =
         result.data?.checkoutUrl || result.checkoutUrl;
 
@@ -300,6 +313,7 @@ export default function DashboardPage() {
         {role === "admin" && (
           <AdminDashboard
             bookings={bookings}
+            overview={adminOverview}
             loading={loading}
             money={money}
             loadDashboard={loadDashboard}

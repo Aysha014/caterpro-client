@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -24,6 +25,16 @@ const emptyPackage = {
     additionalInfo: "",
 };
 
+const emptyProfile = {
+    name: "",
+    phone: "",
+    businessName: "",
+    businessDescription: "",
+    businessAddress: "",
+    businessImage: "",
+    businessPhone: "",
+};
+
 const titles = {
     packages: "Manage Catering Packages",
     bookings: "Booking Requests",
@@ -47,10 +58,14 @@ export default function ManagerSectionPage() {
     const [packages, setPackages] = useState([]);
     const [categories, setCategories] = useState([]);
     const [bookings, setBookings] = useState([]);
+    const [payments, setPayments] = useState([]);
 
     const [form, setForm] = useState(emptyPackage);
     const [editingId, setEditingId] = useState(null);
     const [showForm, setShowForm] = useState(false);
+
+    const [profile, setProfile] = useState(emptyProfile);
+    const [savingProfile, setSavingProfile] = useState(false);
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -100,17 +115,13 @@ export default function ManagerSectionPage() {
                 )
             );
         } else {
-            errors.push(
-                `Categories: ${categoryResult.reason.message}`
-            );
+            errors.push(`Categories: ${categoryResult.reason.message}`);
         }
 
         if (packageResult.status === "fulfilled") {
             setPackages(packageResult.value.data || []);
         } else {
-            errors.push(
-                `Packages: ${packageResult.reason.message}`
-            );
+            errors.push(`Packages: ${packageResult.reason.message}`);
         }
 
         if (errors.length) {
@@ -124,9 +135,32 @@ export default function ManagerSectionPage() {
         setBookings(result.data || []);
     }, [request]);
 
+    // Load manager payments
+    const loadPayments = useCallback(async () => {
+        const result = await request("/api/payments/manager");
+        setPayments(result.data || []);
+    }, [request]);
+
+    // Load manager profile
+    const loadProfile = useCallback(async () => {
+        const result = await request("/api/profile/me");
+
+        setProfile({
+            ...emptyProfile,
+            ...(result.data || {}),
+            name: result.data?.name || "",
+            phone: result.data?.phone || "",
+        });
+    }, [request]);
+
     // Initialize page
     useEffect(() => {
+        let cancelled = false;
+
         async function initialize() {
+            setLoading(true);
+            setError("");
+
             const token = sessionStorage.getItem("caterpro_token");
             const savedUser = sessionStorage.getItem("caterpro_user");
 
@@ -145,25 +179,52 @@ export default function ManagerSectionPage() {
                     return;
                 }
 
+                if (cancelled) return;
+
                 setUser(currentUser);
 
                 if (section === "packages") {
                     await loadPackages();
-                } else if (
-                    section === "bookings" ||
-                    section === "events"
-                ) {
+                }
+
+                if (section === "bookings" || section === "events") {
                     await loadBookings();
                 }
+
+                if (section === "payments") {
+                    await Promise.all([
+                        loadPayments(),
+                        loadBookings(),
+                    ]);
+                }
+
+                if (section === "profile") {
+                    await loadProfile();
+                }
             } catch (err) {
-                setError(err.message);
+                if (!cancelled) {
+                    setError(err.message);
+                }
             } finally {
-                setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         }
 
         initialize();
-    }, [section, router, loadPackages, loadBookings]);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [
+        section,
+        router,
+        loadPackages,
+        loadBookings,
+        loadPayments,
+        loadProfile,
+    ]);
 
     // Package form functions
     function updateField(field, value) {
@@ -283,9 +344,7 @@ export default function ManagerSectionPage() {
             !Number.isInteger(Number(form.minGuests)) ||
             Number(form.minGuests) < 1
         ) {
-            setError(
-                "Minimum guests must be a positive whole number."
-            );
+            setError("Minimum guests must be a positive whole number.");
             return;
         }
 
@@ -396,6 +455,118 @@ export default function ManagerSectionPage() {
         }
     }
 
+    // Refresh payments and bookings
+    async function refreshPayments() {
+        setError("");
+
+        try {
+            await Promise.all([
+                loadPayments(),
+                loadBookings(),
+            ]);
+        } catch (err) {
+            setError(err.message);
+        }
+    }
+
+    // Update profile form fields
+    function updateProfileField(field, value) {
+        setProfile((previous) => ({
+            ...previous,
+            [field]: value,
+        }));
+    }
+
+    // Save manager profile
+    async function saveProfile(event) {
+        event.preventDefault();
+
+        setError("");
+        setSuccess("");
+
+        if (!profile.name.trim()) {
+            setError("Personal name is required.");
+            return;
+        }
+
+        if (!profile.businessName.trim()) {
+            setError("Business name is required.");
+            return;
+        }
+
+        if (
+            profile.businessImage.trim() &&
+            !/^https?:\/\/.+/i.test(profile.businessImage.trim())
+        ) {
+            setError("Please enter a valid business image URL.");
+            return;
+        }
+
+        try {
+            setSavingProfile(true);
+
+            const payload = {
+                name: profile.name.trim(),
+                phone: profile.phone.trim(),
+                businessName: profile.businessName.trim(),
+                businessDescription: profile.businessDescription.trim(),
+                businessAddress: profile.businessAddress.trim(),
+                businessPhone: profile.businessPhone.trim(),
+                businessImage: profile.businessImage.trim(),
+            };
+
+            const result = await request("/api/profile/me", {
+                method: "PATCH",
+                body: JSON.stringify(payload),
+            });
+
+            setProfile({
+                ...emptyProfile,
+                ...(result.data || {}),
+            });
+
+            // Keep the sidebar's user information synchronized.
+            const savedUser = sessionStorage.getItem("caterpro_user");
+
+            if (savedUser) {
+                const currentUser = JSON.parse(savedUser);
+
+                sessionStorage.setItem(
+                    "caterpro_user",
+                    JSON.stringify({
+                        ...currentUser,
+                        name: result.data?.name || payload.name,
+                        phone: result.data?.phone || payload.phone,
+                    })
+                );
+
+                setUser((previous) => ({
+                    ...previous,
+                    name: result.data?.name || payload.name,
+                }));
+            }
+
+            setSuccess("Business profile updated successfully.");
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setSavingProfile(false);
+        }
+    }
+
+    // Refresh profile
+    async function refreshProfile() {
+        setError("");
+        setSuccess("");
+
+        try {
+            await loadProfile();
+            setSuccess("Profile information refreshed.");
+        } catch (err) {
+            setError(err.message);
+        }
+    }
+
     // Logout
     function logout() {
         sessionStorage.removeItem("caterpro_token");
@@ -456,6 +627,37 @@ export default function ManagerSectionPage() {
         ].includes(booking.status)
     );
 
+    // Payment statistics
+    const paidPayments = payments.filter(
+        (payment) => payment.status === "Paid"
+    );
+
+    const totalRevenueReceived = paidPayments.reduce(
+        (total, payment) =>
+            total + Number(payment.amount || 0),
+        0
+    );
+
+    const successfulTransactions = paidPayments.length;
+
+    const pendingPayments = payments.filter(
+        (payment) => payment.status === "Pending"
+    ).length;
+
+    const paidBookingIds = new Set(
+        paidPayments.map((payment) =>
+            String(
+                payment.booking?._id || payment.booking || ""
+            )
+        )
+    );
+
+    const completedAwaitingPayment = bookings.filter(
+        (booking) =>
+            booking.status === "Completed" &&
+            !paidBookingIds.has(String(booking._id))
+    ).length;
+
     const preparationEvents = managerEvents.filter(
         (booking) => booking.status === "Preparation"
     );
@@ -513,7 +715,7 @@ export default function ManagerSectionPage() {
                         Loading {section}...
                     </div>
                 ) : section === "bookings" ? (
-                    /* BOOKING REQUESTS SECTION */
+                    // BOOKING REQUESTS SECTION
                     <>
                         <section className="dashboard-stats manager-package-stats">
                             <div className="dashboard-stat">
@@ -577,7 +779,6 @@ export default function ManagerSectionPage() {
                                 <div className="manager-booking-list">
                                     {bookings.map((booking) => {
                                         const snapshot = getSnapshot(booking);
-
                                         const transitions =
                                             allowedTransitions[booking.status] || [];
 
@@ -591,7 +792,6 @@ export default function ManagerSectionPage() {
                                                         <span className="dashboard-eyebrow">
                                                             {booking.eventType || "Catering Event"}
                                                         </span>
-
                                                         <h3>
                                                             {booking.customerName || "Customer"}
                                                         </h3>
@@ -600,9 +800,7 @@ export default function ManagerSectionPage() {
                                                     <span
                                                         className={`booking-status status-${(
                                                             booking.status || "pending"
-                                                        )
-                                                            .toLowerCase()
-                                                            .replaceAll(" ", "-")}`}
+                                                        ).toLowerCase().replaceAll(" ", "-")}`}
                                                     >
                                                         {booking.status}
                                                     </span>
@@ -625,16 +823,12 @@ export default function ManagerSectionPage() {
 
                                                     <div>
                                                         <span>EVENT DATE</span>
-                                                        <strong>
-                                                            {formatDate(booking.eventDate)}
-                                                        </strong>
+                                                        <strong>{formatDate(booking.eventDate)}</strong>
                                                     </div>
 
                                                     <div>
                                                         <span>GUEST COUNT</span>
-                                                        <strong>
-                                                            {booking.guestCount || 0}
-                                                        </strong>
+                                                        <strong>{booking.guestCount || 0}</strong>
                                                     </div>
 
                                                     <div className="manager-booking-full">
@@ -646,16 +840,12 @@ export default function ManagerSectionPage() {
 
                                                     <div>
                                                         <span>PRICE PER PERSON</span>
-                                                        <strong>
-                                                            {money(booking.pricePerPerson)}
-                                                        </strong>
+                                                        <strong>{money(booking.pricePerPerson)}</strong>
                                                     </div>
 
                                                     <div>
                                                         <span>TOTAL AMOUNT</span>
-                                                        <strong>
-                                                            {money(booking.totalAmount)}
-                                                        </strong>
+                                                        <strong>{money(booking.totalAmount)}</strong>
                                                     </div>
                                                 </div>
 
@@ -675,14 +865,11 @@ export default function ManagerSectionPage() {
                                                         <span className="dashboard-eyebrow">
                                                             SELECTED CATERING PACKAGE
                                                         </span>
-
                                                         <h4>
                                                             {snapshot.name || "Package details unavailable"}
                                                         </h4>
-
                                                         <p>
-                                                            Original price:{" "}
-                                                            {money(snapshot.pricePerPerson)} per person
+                                                            Original price: {money(snapshot.pricePerPerson)} per person
                                                         </p>
                                                     </div>
                                                 </div>
@@ -690,7 +877,6 @@ export default function ManagerSectionPage() {
                                                 {snapshot.menuItems?.length > 0 && (
                                                     <div className="manager-booking-menu">
                                                         <strong>Included Menu Items</strong>
-
                                                         <div>
                                                             {snapshot.menuItems.map((item, index) => (
                                                                 <span key={item._id || index}>
@@ -707,16 +893,13 @@ export default function ManagerSectionPage() {
                                                 {booking.specialInstructions && (
                                                     <div className="manager-booking-instructions">
                                                         <strong>Special Instructions</strong>
-                                                        <p>
-                                                            {booking.specialInstructions}
-                                                        </p>
+                                                        <p>{booking.specialInstructions}</p>
                                                     </div>
                                                 )}
 
                                                 <div className="manager-booking-footer">
                                                     <small>
-                                                        Booking submitted:{" "}
-                                                        {formatDate(booking.createdAt)}
+                                                        Booking submitted: {formatDate(booking.createdAt)}
                                                     </small>
 
                                                     {transitions.length > 0 && (
@@ -730,14 +913,9 @@ export default function ManagerSectionPage() {
                                                                             ? "dashboard-cancel"
                                                                             : "dashboard-primary-link"
                                                                     }
-                                                                    disabled={
-                                                                        updatingBooking === booking._id
-                                                                    }
+                                                                    disabled={updatingBooking === booking._id}
                                                                     onClick={() =>
-                                                                        updateBookingStatus(
-                                                                            booking,
-                                                                            status
-                                                                        )
+                                                                        updateBookingStatus(booking, status)
                                                                     }
                                                                 >
                                                                     {updatingBooking === booking._id
@@ -760,7 +938,7 @@ export default function ManagerSectionPage() {
                         </section>
                     </>
                 ) : section === "events" ? (
-                    /* MANAGER EVENTS SECTION */
+                    // MANAGER EVENTS SECTION
                     <>
                         <section className="dashboard-stats manager-package-stats">
                             <div className="dashboard-stat">
@@ -824,7 +1002,6 @@ export default function ManagerSectionPage() {
                                 <div className="manager-booking-list">
                                     {managerEvents.map((booking) => {
                                         const snapshot = getSnapshot(booking);
-
                                         const transitions =
                                             allowedTransitions[booking.status] || [];
 
@@ -838,7 +1015,6 @@ export default function ManagerSectionPage() {
                                                         <span className="dashboard-eyebrow">
                                                             {booking.eventType || "Catering Event"}
                                                         </span>
-
                                                         <h3>
                                                             {booking.customerName || "Customer"}
                                                         </h3>
@@ -847,9 +1023,7 @@ export default function ManagerSectionPage() {
                                                     <span
                                                         className={`booking-status status-${(
                                                             booking.status || "confirmed"
-                                                        )
-                                                            .toLowerCase()
-                                                            .replaceAll(" ", "-")}`}
+                                                        ).toLowerCase().replaceAll(" ", "-")}`}
                                                     >
                                                         {booking.status}
                                                     </span>
@@ -872,16 +1046,12 @@ export default function ManagerSectionPage() {
 
                                                     <div>
                                                         <span>EVENT DATE</span>
-                                                        <strong>
-                                                            {formatDate(booking.eventDate)}
-                                                        </strong>
+                                                        <strong>{formatDate(booking.eventDate)}</strong>
                                                     </div>
 
                                                     <div>
                                                         <span>GUEST COUNT</span>
-                                                        <strong>
-                                                            {booking.guestCount || 0}
-                                                        </strong>
+                                                        <strong>{booking.guestCount || 0}</strong>
                                                     </div>
 
                                                     <div className="manager-booking-full">
@@ -893,16 +1063,12 @@ export default function ManagerSectionPage() {
 
                                                     <div>
                                                         <span>PRICE PER PERSON</span>
-                                                        <strong>
-                                                            {money(booking.pricePerPerson)}
-                                                        </strong>
+                                                        <strong>{money(booking.pricePerPerson)}</strong>
                                                     </div>
 
                                                     <div>
                                                         <span>TOTAL AMOUNT</span>
-                                                        <strong>
-                                                            {money(booking.totalAmount)}
-                                                        </strong>
+                                                        <strong>{money(booking.totalAmount)}</strong>
                                                     </div>
                                                 </div>
 
@@ -922,11 +1088,9 @@ export default function ManagerSectionPage() {
                                                         <span className="dashboard-eyebrow">
                                                             SELECTED PACKAGE
                                                         </span>
-
                                                         <h4>
                                                             {snapshot.name || "Package details unavailable"}
                                                         </h4>
-
                                                         <p>
                                                             {money(snapshot.pricePerPerson)} per person
                                                         </p>
@@ -936,7 +1100,6 @@ export default function ManagerSectionPage() {
                                                 {snapshot.menuItems?.length > 0 && (
                                                     <div className="manager-booking-menu">
                                                         <strong>Included Menu Items</strong>
-
                                                         <div>
                                                             {snapshot.menuItems.map((item, index) => (
                                                                 <span key={item._id || index}>
@@ -953,16 +1116,13 @@ export default function ManagerSectionPage() {
                                                 {booking.specialInstructions && (
                                                     <div className="manager-booking-instructions">
                                                         <strong>Special Instructions</strong>
-                                                        <p>
-                                                            {booking.specialInstructions}
-                                                        </p>
+                                                        <p>{booking.specialInstructions}</p>
                                                     </div>
                                                 )}
 
                                                 <div className="manager-booking-footer">
                                                     <small>
-                                                        Booking submitted:{" "}
-                                                        {formatDate(booking.createdAt)}
+                                                        Booking submitted: {formatDate(booking.createdAt)}
                                                     </small>
 
                                                     <div className="manager-booking-actions">
@@ -972,14 +1132,9 @@ export default function ManagerSectionPage() {
                                                                     key={status}
                                                                     type="button"
                                                                     className="dashboard-primary-link"
-                                                                    disabled={
-                                                                        updatingBooking === booking._id
-                                                                    }
+                                                                    disabled={updatingBooking === booking._id}
                                                                     onClick={() =>
-                                                                        updateBookingStatus(
-                                                                            booking,
-                                                                            status
-                                                                        )
+                                                                        updateBookingStatus(booking, status)
                                                                     }
                                                                 >
                                                                     {updatingBooking === booking._id
@@ -1004,7 +1159,7 @@ export default function ManagerSectionPage() {
                         </section>
                     </>
                 ) : section === "packages" ? (
-                    /* PACKAGE MANAGEMENT SECTION */
+                    // PACKAGE MANAGEMENT SECTION
                     <>
                         <section className="dashboard-stats manager-package-stats">
                             <div className="dashboard-stat">
@@ -1016,11 +1171,7 @@ export default function ManagerSectionPage() {
                             <div className="dashboard-stat">
                                 <span>ACTIVE PACKAGES</span>
                                 <strong>
-                                    {
-                                        packages.filter(
-                                            (pkg) => pkg.isActive !== false
-                                        ).length
-                                    }
+                                    {packages.filter((pkg) => pkg.isActive !== false).length}
                                 </strong>
                                 <small>Visible to customers</small>
                             </div>
@@ -1028,11 +1179,7 @@ export default function ManagerSectionPage() {
                             <div className="dashboard-stat">
                                 <span>INACTIVE PACKAGES</span>
                                 <strong>
-                                    {
-                                        packages.filter(
-                                            (pkg) => pkg.isActive === false
-                                        ).length
-                                    }
+                                    {packages.filter((pkg) => pkg.isActive === false).length}
                                 </strong>
                                 <small>Deactivated packages</small>
                             </div>
@@ -1045,7 +1192,6 @@ export default function ManagerSectionPage() {
                                         <span className="dashboard-eyebrow">
                                             PACKAGE INFORMATION
                                         </span>
-
                                         <h2>
                                             {editingId
                                                 ? "Edit Catering Package"
@@ -1060,9 +1206,7 @@ export default function ManagerSectionPage() {
                                             Package Name *
                                             <input
                                                 value={form.name}
-                                                onChange={(e) =>
-                                                    updateField("name", e.target.value)
-                                                }
+                                                onChange={(e) => updateField("name", e.target.value)}
                                                 placeholder="e.g. Premium Wedding Package"
                                                 required
                                             />
@@ -1072,20 +1216,12 @@ export default function ManagerSectionPage() {
                                             Category *
                                             <select
                                                 value={form.category}
-                                                onChange={(e) =>
-                                                    updateField("category", e.target.value)
-                                                }
+                                                onChange={(e) => updateField("category", e.target.value)}
                                                 required
                                             >
-                                                <option value="">
-                                                    Select category
-                                                </option>
-
+                                                <option value="">Select category</option>
                                                 {categories.map((category) => (
-                                                    <option
-                                                        key={category._id}
-                                                        value={category._id}
-                                                    >
+                                                    <option key={category._id} value={category._id}>
                                                         {category.name}
                                                     </option>
                                                 ))}
@@ -1097,10 +1233,7 @@ export default function ManagerSectionPage() {
                                             <textarea
                                                 value={form.description}
                                                 onChange={(e) =>
-                                                    updateField(
-                                                        "description",
-                                                        e.target.value
-                                                    )
+                                                    updateField("description", e.target.value)
                                                 }
                                                 rows={3}
                                                 placeholder="Describe your catering package"
@@ -1113,9 +1246,7 @@ export default function ManagerSectionPage() {
                                             <input
                                                 type="url"
                                                 value={form.image}
-                                                onChange={(e) =>
-                                                    updateField("image", e.target.value)
-                                                }
+                                                onChange={(e) => updateField("image", e.target.value)}
                                                 placeholder="https://example.com/package-image.jpg"
                                                 required
                                             />
@@ -1129,10 +1260,7 @@ export default function ManagerSectionPage() {
                                                 step="0.01"
                                                 value={form.pricePerPerson}
                                                 onChange={(e) =>
-                                                    updateField(
-                                                        "pricePerPerson",
-                                                        e.target.value
-                                                    )
+                                                    updateField("pricePerPerson", e.target.value)
                                                 }
                                                 required
                                             />
@@ -1146,10 +1274,7 @@ export default function ManagerSectionPage() {
                                                 step="1"
                                                 value={form.minGuests}
                                                 onChange={(e) =>
-                                                    updateField(
-                                                        "minGuests",
-                                                        e.target.value
-                                                    )
+                                                    updateField("minGuests", e.target.value)
                                                 }
                                                 required
                                             />
@@ -1159,9 +1284,7 @@ export default function ManagerSectionPage() {
                                     <div className="manager-menu-heading">
                                         <div>
                                             <h3>Included Menu Items</h3>
-                                            <p>
-                                                Add the dishes included in this package.
-                                            </p>
+                                            <p>Add the dishes included in this package.</p>
                                         </div>
 
                                         <button
@@ -1180,21 +1303,13 @@ export default function ManagerSectionPage() {
                                     ) : (
                                         <div className="manager-menu-list">
                                             {form.menuItems.map((item, index) => (
-                                                <div
-                                                    className="manager-menu-item"
-                                                    key={index}
-                                                >
+                                                <div className="manager-menu-item" key={index}>
                                                     <div className="manager-menu-item-heading">
-                                                        <strong>
-                                                            Menu Item {index + 1}
-                                                        </strong>
-
+                                                        <strong>Menu Item {index + 1}</strong>
                                                         <button
                                                             type="button"
                                                             className="dashboard-cancel"
-                                                            onClick={() =>
-                                                                removeMenuItem(index)
-                                                            }
+                                                            onClick={() => removeMenuItem(index)}
                                                         >
                                                             Remove
                                                         </button>
@@ -1206,11 +1321,7 @@ export default function ManagerSectionPage() {
                                                             <input
                                                                 value={item.name}
                                                                 onChange={(e) =>
-                                                                    updateMenuItem(
-                                                                        index,
-                                                                        "name",
-                                                                        e.target.value
-                                                                    )
+                                                                    updateMenuItem(index, "name", e.target.value)
                                                                 }
                                                                 placeholder="e.g. Chicken Roast"
                                                                 required
@@ -1242,11 +1353,7 @@ export default function ManagerSectionPage() {
                                                                 type="url"
                                                                 value={item.image}
                                                                 onChange={(e) =>
-                                                                    updateMenuItem(
-                                                                        index,
-                                                                        "image",
-                                                                        e.target.value
-                                                                    )
+                                                                    updateMenuItem(index, "image", e.target.value)
                                                                 }
                                                                 placeholder="https://example.com/dish.jpg"
                                                             />
@@ -1279,10 +1386,7 @@ export default function ManagerSectionPage() {
                                             rows={3}
                                             value={form.additionalInfo}
                                             onChange={(e) =>
-                                                updateField(
-                                                    "additionalInfo",
-                                                    e.target.value
-                                                )
+                                                updateField("additionalInfo", e.target.value)
                                             }
                                             placeholder="Extra package details, terms or notes"
                                         />
@@ -1320,7 +1424,6 @@ export default function ManagerSectionPage() {
                                     <span className="dashboard-eyebrow">
                                         YOUR CATERING CATALOGUE
                                     </span>
-
                                     <h2>All Catering Packages</h2>
                                 </div>
 
@@ -1342,17 +1445,11 @@ export default function ManagerSectionPage() {
 
                             {packages.length === 0 ? (
                                 <div className="dashboard-empty">
-                                    <div className="dashboard-empty-icon">
-                                        ✦
-                                    </div>
-
+                                    <div className="dashboard-empty-icon">✦</div>
                                     <h3>No packages created yet</h3>
-
                                     <p>
-                                        Create your first catering package to make it
-                                        available to customers.
+                                        Create your first catering package to make it available to customers.
                                     </p>
-
                                     <button
                                         type="button"
                                         className="dashboard-primary-link"
@@ -1364,16 +1461,10 @@ export default function ManagerSectionPage() {
                             ) : (
                                 <div className="manager-package-list">
                                     {packages.map((pkg) => (
-                                        <article
-                                            className="manager-package-card"
-                                            key={pkg._id}
-                                        >
+                                        <article className="manager-package-card" key={pkg._id}>
                                             <div className="manager-package-image">
                                                 {pkg.image ? (
-                                                    <img
-                                                        src={pkg.image}
-                                                        alt={pkg.name}
-                                                    />
+                                                    <img src={pkg.image} alt={pkg.name} />
                                                 ) : (
                                                     <div>No image</div>
                                                 )}
@@ -1385,7 +1476,6 @@ export default function ManagerSectionPage() {
                                                         <span className="booking-card-label">
                                                             {pkg.category?.name || "Catering"}
                                                         </span>
-
                                                         <h3>{pkg.name}</h3>
                                                     </div>
 
@@ -1396,9 +1486,7 @@ export default function ManagerSectionPage() {
                                                                 : "status-rejected"
                                                         }`}
                                                     >
-                                                        {pkg.isActive !== false
-                                                            ? "Active"
-                                                            : "Inactive"}
+                                                        {pkg.isActive !== false ? "Active" : "Inactive"}
                                                     </span>
                                                 </div>
 
@@ -1409,39 +1497,27 @@ export default function ManagerSectionPage() {
                                                 <div className="manager-package-facts">
                                                     <div>
                                                         <span>PRICE / PERSON</span>
-                                                        <strong>
-                                                            {money(pkg.pricePerPerson)}
-                                                        </strong>
+                                                        <strong>{money(pkg.pricePerPerson)}</strong>
                                                     </div>
-
                                                     <div>
                                                         <span>MINIMUM GUESTS</span>
                                                         <strong>{pkg.minGuests}</strong>
                                                     </div>
-
                                                     <div>
                                                         <span>MENU ITEMS</span>
-                                                        <strong>
-                                                            {pkg.menuItems?.length || 0}
-                                                        </strong>
+                                                        <strong>{pkg.menuItems?.length || 0}</strong>
                                                     </div>
                                                 </div>
 
                                                 {pkg.menuItems?.length > 0 && (
                                                     <div className="manager-package-menu">
                                                         <strong>Included Menu</strong>
-
                                                         <div>
-                                                            {pkg.menuItems.map(
-                                                                (item, index) => (
-                                                                    <span
-                                                                        key={item._id || index}
-                                                                    >
-                                                                        {item.name} ·{" "}
-                                                                        {item.foodCategory}
-                                                                    </span>
-                                                                )
-                                                            )}
+                                                            {pkg.menuItems.map((item, index) => (
+                                                                <span key={item._id || index}>
+                                                                    {item.name} · {item.foodCategory}
+                                                                </span>
+                                                            ))}
                                                         </div>
                                                     </div>
                                                 )}
@@ -1456,9 +1532,7 @@ export default function ManagerSectionPage() {
                                                     <button
                                                         type="button"
                                                         className="dashboard-refresh"
-                                                        onClick={() =>
-                                                            startEdit(pkg)
-                                                        }
+                                                        onClick={() => startEdit(pkg)}
                                                     >
                                                         Edit Package
                                                     </button>
@@ -1467,9 +1541,7 @@ export default function ManagerSectionPage() {
                                                         <button
                                                             type="button"
                                                             className="dashboard-cancel"
-                                                            onClick={() =>
-                                                                deactivatePackage(pkg)
-                                                            }
+                                                            onClick={() => deactivatePackage(pkg)}
                                                         >
                                                             Deactivate
                                                         </button>
@@ -1482,15 +1554,370 @@ export default function ManagerSectionPage() {
                             )}
                         </section>
                     </>
-                ) : (
-                    /* PAYMENTS AND PROFILE PLACEHOLDERS */
+                ) : section === "payments" ? (
+                    // MANAGER PAYMENTS SECTION
                     <section className="dashboard-bookings">
-                        <h2>{titles[section]}</h2>
-                        <p>
-                            This manager section will be implemented next.
-                        </p>
+                        <div className="dashboard-section-heading">
+                            <div>
+                                <span className="dashboard-eyebrow">
+                                    FINANCIAL OVERVIEW
+                                </span>
+                                <h2>Payment & Revenue Overview</h2>
+                                <p>
+                                    Track customer payments and completed event revenue.
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="dashboard-refresh"
+                                onClick={refreshPayments}
+                            >
+                                Refresh
+                            </button>
+                        </div>
+
+                        <section className="dashboard-stats manager-package-stats">
+                            <div className="dashboard-stat">
+                                <span>TOTAL REVENUE RECEIVED</span>
+                                <strong>{money(totalRevenueReceived)}</strong>
+                                <small>From successful payments</small>
+                            </div>
+
+                            <div className="dashboard-stat">
+                                <span>SUCCESSFUL TRANSACTIONS</span>
+                                <strong>{successfulTransactions}</strong>
+                                <small>Verified payments</small>
+                            </div>
+
+                            <div className="dashboard-stat">
+                                <span>PENDING PAYMENTS</span>
+                                <strong>{pendingPayments}</strong>
+                                <small>Awaiting gateway confirmation</small>
+                            </div>
+
+                            <div className="dashboard-stat">
+                                <span>COMPLETED EVENTS AWAITING PAYMENT</span>
+                                <strong>{completedAwaitingPayment}</strong>
+                                <small>Customers yet to complete payment</small>
+                            </div>
+                        </section>
+
+                        <div className="dashboard-section-heading">
+                            <div>
+                                <span className="dashboard-eyebrow">
+                                    TRANSACTION HISTORY
+                                </span>
+                                <h2>Payment Records</h2>
+                            </div>
+                        </div>
+
+                        {payments.length === 0 ? (
+                            <div className="dashboard-empty">
+                                <h3>No payment records available yet</h3>
+                                <p>
+                                    Customer payment records will appear here after they initiate payment.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="manager-booking-list">
+                                {payments.map((payment) => {
+                                    const booking =
+                                        payment.booking &&
+                                        typeof payment.booking === "object"
+                                            ? payment.booking
+                                            : {};
+
+                                    const packageInfo = booking.packageSnapshot || {};
+                                    const paymentStatus =
+                                        (payment.status || "Pending").toLowerCase();
+
+                                    return (
+                                        <article className="manager-booking-card" key={payment._id}>
+                                            <div className="manager-booking-heading">
+                                                <div>
+                                                    <span className="dashboard-eyebrow">
+                                                        CUSTOMER PAYMENT
+                                                    </span>
+                                                    <h3>{payment.customerName || "Customer"}</h3>
+                                                    <p>
+                                                        {payment.customerEmail || "No email provided"}
+                                                    </p>
+                                                    {payment.customerPhone && (
+                                                        <p>{payment.customerPhone}</p>
+                                                    )}
+                                                </div>
+
+                                                <span className={`booking-status status-${paymentStatus}`}>
+                                                    {payment.status || "Pending"}
+                                                </span>
+                                            </div>
+
+                                            <div className="manager-booking-details">
+                                                <div>
+                                                    <span>AMOUNT</span>
+                                                    <strong>{money(payment.amount)}</strong>
+                                                </div>
+                                                <div>
+                                                    <span>GATEWAY</span>
+                                                    <strong>{payment.gateway || "SSLCommerz"}</strong>
+                                                </div>
+                                                <div>
+                                                    <span>TRANSACTION ID</span>
+                                                    <strong>{payment.transactionId || "Not available"}</strong>
+                                                </div>
+                                                <div>
+                                                    <span>EVENT TYPE</span>
+                                                    <strong>{booking.eventType || "Not specified"}</strong>
+                                                </div>
+                                                <div>
+                                                    <span>EVENT DATE</span>
+                                                    <strong>{formatDate(booking.eventDate)}</strong>
+                                                </div>
+                                                <div>
+                                                    <span>BOOKING STATUS</span>
+                                                    <strong>{booking.status || "Not available"}</strong>
+                                                </div>
+                                                <div>
+                                                    <span>GUEST COUNT</span>
+                                                    <strong>{booking.guestCount ?? "Not available"}</strong>
+                                                </div>
+                                                <div>
+                                                    <span>PACKAGE</span>
+                                                    <strong>{packageInfo.name || "Not available"}</strong>
+                                                </div>
+                                                <div>
+                                                    <span>PAYMENT CREATED</span>
+                                                    <strong>{formatDate(payment.createdAt)}</strong>
+                                                </div>
+                                                <div>
+                                                    <span>PAID AT</span>
+                                                    <strong>
+                                                        {payment.paidAt
+                                                            ? formatDate(payment.paidAt)
+                                                            : "Not paid yet"}
+                                                    </strong>
+                                                </div>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+                        )}
                     </section>
-                )}
+                ) : section === "profile" ? (
+                    // MANAGER BUSINESS PROFILE SECTION
+                    <section className="dashboard-bookings manager-profile-section">
+                        <div className="dashboard-section-heading">
+                            <div>
+                                <span className="dashboard-eyebrow">
+                                    MANAGER ACCOUNT
+                                </span>
+                                <h2>Personal & Business Information</h2>
+                                <p>
+                                    Manage your personal details and the information customers see about your catering business.
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="dashboard-refresh"
+                                onClick={refreshProfile}
+                                disabled={savingProfile}
+                            >
+                                Refresh
+                            </button>
+                        </div>
+
+                        <form
+                            className="manager-profile-form"
+                            onSubmit={saveProfile}
+                        >
+                            <div className="manager-profile-card">
+                                <div className="manager-profile-heading">
+                                    <h3>Personal Information</h3>
+                                    <p>Your account details.</p>
+                                </div>
+
+                                <div className="manager-form-grid">
+                                    <label>
+                                        Full Name *
+                                        <input
+                                            type="text"
+                                            value={profile.name}
+                                            onChange={(e) =>
+                                                updateProfileField("name", e.target.value)
+                                            }
+                                            placeholder="Enter your full name"
+                                            minLength={2}
+                                            maxLength={80}
+                                            required
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Email Address
+                                        <input
+                                            type="email"
+                                            value={user?.email || ""}
+                                            readOnly
+                                            disabled
+                                        />
+                                        <small>
+                                            Email address cannot be changed here.
+                                        </small>
+                                    </label>
+
+                                    <label>
+                                        Personal Phone Number
+                                        <input
+                                            type="tel"
+                                            value={profile.phone}
+                                            onChange={(e) =>
+                                                updateProfileField("phone", e.target.value)
+                                            }
+                                            placeholder="+8801XXXXXXXXX"
+                                            maxLength={20}
+                                        />
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div className="manager-profile-card">
+                                <div className="manager-profile-heading">
+                                    <h3>Business Information</h3>
+                                    <p>
+                                        Provide details about your catering business.
+                                    </p>
+                                </div>
+
+                                <div className="manager-form-grid">
+                                    <label>
+                                        Business Name *
+                                        <input
+                                            type="text"
+                                            value={profile.businessName}
+                                            onChange={(e) =>
+                                                updateProfileField(
+                                                    "businessName",
+                                                    e.target.value
+                                                )
+                                            }
+                                            placeholder="Enter your business name"
+                                            maxLength={2000}
+                                            required
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Business Phone Number
+                                        <input
+                                            type="tel"
+                                            value={profile.businessPhone}
+                                            onChange={(e) =>
+                                                updateProfileField(
+                                                    "businessPhone",
+                                                    e.target.value
+                                                )
+                                            }
+                                            placeholder="+8801XXXXXXXXX"
+                                            maxLength={20}
+                                        />
+                                    </label>
+
+                                    <label className="manager-form-full">
+                                        Business Description
+                                        <textarea
+                                            rows={4}
+                                            value={profile.businessDescription}
+                                            onChange={(e) =>
+                                                updateProfileField(
+                                                    "businessDescription",
+                                                    e.target.value
+                                                )
+                                            }
+                                            placeholder="Describe your catering services, experience and specialties."
+                                            maxLength={2000}
+                                        />
+                                    </label>
+
+                                    <label className="manager-form-full">
+                                        Business Address
+                                        <textarea
+                                            rows={3}
+                                            value={profile.businessAddress}
+                                            onChange={(e) =>
+                                                updateProfileField(
+                                                    "businessAddress",
+                                                    e.target.value
+                                                )
+                                            }
+                                            placeholder="Enter your complete business address"
+                                            maxLength={2000}
+                                        />
+                                    </label>
+
+                                    <label className="manager-form-full">
+                                        Business Image URL
+                                        <input
+                                            type="url"
+                                            value={profile.businessImage}
+                                            onChange={(e) =>
+                                                updateProfileField(
+                                                    "businessImage",
+                                                    e.target.value
+                                                )
+                                            }
+                                            placeholder="https://example.com/business-image.jpg"
+                                        />
+                                    </label>
+                                </div>
+
+                                {profile.businessImage.trim() && (
+                                    <div className="manager-profile-image-preview">
+                                        <span className="dashboard-eyebrow">
+                                            BUSINESS IMAGE PREVIEW
+                                        </span>
+                                        <img
+                                            src={profile.businessImage}
+                                            alt="Business preview"
+                                            onError={(e) => {
+                                                e.currentTarget.style.display = "none";
+                                            }}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="manager-form-actions">
+                                <button
+                                    type="button"
+                                    className="dashboard-refresh"
+                                    onClick={() => {
+                                        setError("");
+                                        setSuccess("");
+                                        loadProfile().catch((err) =>
+                                            setError(err.message)
+                                        );
+                                    }}
+                                    disabled={savingProfile}
+                                >
+                                    Discard Changes
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    className="dashboard-primary-link"
+                                    disabled={savingProfile}
+                                >
+                                    {savingProfile
+                                        ? "Saving Profile..."
+                                        : "Save Profile"}
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+                ) : null}
             </main>
         </div>
     );

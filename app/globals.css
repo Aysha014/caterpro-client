@@ -3274,3 +3274,227 @@ button { font: inherit; cursor: pointer; }
     flex-direction: column;
   }
 }
+
+
+
+/* =========================================
+   MANAGER BUSINESS PROFILE
+========================================= */
+
+.manager-profile {
+  max-width: 1050px;
+}
+
+.manager-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 25px;
+  margin-bottom: 24px;
+  border: 1px solid #ece9e1;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #fff 65%, #fff0df);
+}
+
+.manager-profile-image {
+  width: 115px;
+  height: 115px;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 3px solid #f2e5d6;
+  border-radius: 14px;
+  background: #f5eadc;
+}
+
+.manager-profile-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.manager-profile-image-placeholder {
+  color: #e65b35;
+  font-size: 38px;
+}
+
+.manager-profile-heading {
+  min-width: 0;
+}
+
+.manager-profile-heading h2 {
+  margin: 0 0 8px;
+  color: #25251f;
+  font-family: Georgia, serif;
+  font-size: 27px;
+  font-weight: 600;
+}
+
+.manager-profile-heading p {
+  margin: 0;
+  color: #77736b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.manager-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.manager-profile-section {
+  padding: 27px;
+  border: 1px solid #ece9e1;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.manager-profile-section-heading {
+  margin-bottom: 23px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #eee9e1;
+}
+
+.manager-profile-section-heading h3 {
+  margin: 0 0 7px;
+  color: #25251f;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.manager-profile-section-heading p {
+  margin: 0;
+  color: #88847c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.manager-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.manager-profile-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #354c39;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.manager-profile-grid input,
+.manager-profile-grid textarea {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #e7e1d7;
+  border-radius: 8px;
+  outline: none;
+  background: #fffdf9;
+  color: #25251f;
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.manager-profile-grid input {
+  min-height: 46px;
+}
+
+.manager-profile-grid textarea {
+  min-height: 115px;
+  resize: vertical;
+}
+
+.manager-profile-grid input:focus,
+.manager-profile-grid textarea:focus {
+  border-color: #54765a;
+  box-shadow: 0 0 0 3px rgba(84, 118, 90, .10);
+}
+
+.manager-profile-grid input::placeholder,
+.manager-profile-grid textarea::placeholder {
+  color: #aaa49a;
+}
+
+.manager-profile-grid input:disabled {
+  background: #f5f3ee;
+  color: #77736b;
+  cursor: not-allowed;
+}
+
+.manager-profile-full {
+  grid-column: 1 / -1;
+}
+
+.manager-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 20px 0 5px;
+}
+
+.manager-profile-save {
+  min-width: 175px;
+  min-height: 47px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 8px;
+  background: #e65b35;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+
+.manager-profile-save:hover {
+  background: #c94726;
+  transform: translateY(-2px);
+}
+
+.manager-profile-save:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (max-width: 650px) {
+  .manager-profile-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 19px;
+  }
+
+  .manager-profile-image {
+    width: 90px;
+    height: 90px;
+  }
+
+  .manager-profile-heading h2 {
+    font-size: 23px;
+  }
+
+  .manager-profile-section {
+    padding: 19px;
+  }
+
+  .manager-profile-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .manager-profile-full {
+    grid-column: auto;
+  }
+
+  .manager-profile-actions {
+    justify-content: stretch;
+  }
+
+  .manager-profile-save {
+    width: 100%;
+  }
+}

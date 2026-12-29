@@ -3661,3 +3661,167 @@ button { font: inherit; cursor: pointer; }
     width: 100%;
   }
 }
+
+/* Admin Pages - Shared Layout */
+
+.admin-page-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.admin-page-toolbar h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.admin-page-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.admin-page-filters input,
+.admin-page-filters select,
+.admin-category-form input,
+.admin-category-form textarea {
+  min-width: 160px;
+  padding: 11px 13px;
+  border: 1px solid #e6e1d8;
+  border-radius: 7px;
+  background: #fff;
+  color: #25251f;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.admin-page-filters input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.admin-page-filters input:focus,
+.admin-page-filters select:focus,
+.admin-category-form input:focus,
+.admin-category-form textarea:focus {
+  border-color: #e65b35;
+}
+
+.admin-page-list {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-page-description {
+  margin: 0 0 15px;
+  color: #77766e;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* Category Form */
+
+.admin-category-form {
+  display: grid;
+  gap: 17px;
+}
+
+.admin-category-form label {
+  display: grid;
+  gap: 8px;
+  color: #55544d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-category-form input,
+.admin-category-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-category-form textarea {
+  resize: vertical;
+}
+
+.admin-category-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+/* Transaction Summary */
+
+.admin-transaction-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.admin-transaction-stat {
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #ece9e1;
+  border-radius: 13px;
+}
+
+.admin-transaction-stat p {
+  margin: 0 0 12px;
+  color: #77766e;
+  font-size: 12px;
+}
+
+.admin-transaction-stat h3 {
+  margin: 0 0 8px;
+  color: #25251f;
+  font-size: 23px;
+}
+
+.admin-transaction-stat span {
+  color: #77766e;
+  font-size: 11px;
+}
+
+/* Admin Page Responsive Layout */
+
+@media (max-width: 850px) {
+  .admin-page-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-page-filters {
+    width: 100%;
+  }
+
+  .admin-page-filters input,
+  .admin-page-filters select {
+    flex: 1 1 180px;
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-category-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-transaction-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-page-filters {
+    flex-direction: column;
+  }
+
+  .admin-page-filters input,
+  .admin-page-filters select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}

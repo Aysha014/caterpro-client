@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 const navigation = {
     customer: [
@@ -23,18 +23,24 @@ const navigation = {
     ],
 
     admin: [
-        { label: "Overview", href: "/dashboard", icon: "⌂" },
-        { label: "Managers", href: "/dashboard/admin/managers", icon: "♙" },
-        { label: "Customers", href: "/dashboard/admin/customers", icon: "♙" },
-        { label: "All Packages", href: "/dashboard/admin/packages", icon: "◇" },
-        { label: "Categories", href: "/dashboard/admin/categories", icon: "▦" },
-        { label: "All Bookings", href: "/dashboard/admin/bookings", icon: "▤" },
-        { label: "Transactions", href: "/dashboard/admin/transactions", icon: "৳" },
-    ],
+    { label: "Overview", href: "/dashboard", icon: "⌂" },
+    { label: "Managers", href: "/dashboard/admin/managers", icon: "♙" },
+    {
+        label: "Manager Applications",
+        href: "/dashboard/admin/manager-applications",
+        icon: "✓",
+    },
+    { label: "Customers", href: "/dashboard/admin/customers", icon: "♙" },
+    { label: "All Packages", href: "/dashboard/admin/packages", icon: "◇" },
+    { label: "Categories", href: "/dashboard/admin/categories", icon: "▦" },
+    { label: "All Bookings", href: "/dashboard/admin/bookings", icon: "▤" },
+    { label: "Transactions", href: "/dashboard/admin/transactions", icon: "৳" },
+],
 };
 
 export default function DashboardSidebar({ role, user, onLogout }) {
     const pathname = usePathname();
+    const router = useRouter();
 
     const links = navigation[role] || [];
 
@@ -47,6 +53,32 @@ export default function DashboardSidebar({ role, user, onLogout }) {
         .slice(0, 2)
         .map((part) => part[0].toUpperCase())
         .join("");
+
+    async function handleLogout() {
+        // Use the parent logout handler when one is provided.
+        if (typeof onLogout === "function") {
+            await onLogout();
+            return;
+        }
+
+        // Fallback for Admin pages without a parent logout handler.
+        try {
+            await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/auth/sign-out`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                }
+            );
+        } catch (error) {
+            console.error("Logout error:", error);
+        } finally {
+            sessionStorage.removeItem("caterpro_token");
+            sessionStorage.removeItem("caterpro_user");
+
+            router.replace("/login");
+        }
+    }
 
     return (
         <aside className="dashboard-sidebar">
@@ -100,7 +132,7 @@ export default function DashboardSidebar({ role, user, onLogout }) {
                 <button
                     type="button"
                     className="dashboard-logout"
-                    onClick={onLogout}
+                    onClick={handleLogout}
                     title="Logout"
                     aria-label="Logout"
                 >

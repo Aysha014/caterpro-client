@@ -1,18 +1,22 @@
-﻿"use client";
+﻿
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authRequest } from "@/lib/auth";
+import { authRequest, getAuthToken, API_URL } from "@/lib/auth";
 
 export default function RegisterPage() {
   const router = useRouter();
+
   const [form, setForm] = useState({
     name: "",
     email: "",
     phone: "",
     password: "",
+    accountType: "customer",
   });
+
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -28,6 +32,32 @@ export default function RegisterPage() {
         password: form.password,
         phone: form.phone,
       });
+
+      if (form.accountType === "manager") {
+        const token = await getAuthToken();
+
+        const response = await fetch(
+          `${API_URL}/api/manager-applications`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            credentials: "include",
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Manager application failed.");
+        }
+
+        await authRequest("sign-out", {});
+        router.push("/login?managerApplication=pending");
+        return;
+      }
 
       router.push("/login?registered=true");
     } catch (err) {
@@ -51,10 +81,22 @@ export default function RegisterPage() {
         <div className="auth-heading">
           <span className="eyebrow">JOIN OUR COMMUNITY</span>
           <h1>Let's make something <span>delicious.</span></h1>
-          <p>Create your customer account and start planning your next event.</p>
+          <p>Create your CaterPro account and get started.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
+          <label htmlFor="accountType">I want to register as</label>
+          <select
+            id="accountType"
+            value={form.accountType}
+            onChange={(e) =>
+              setForm({ ...form, accountType: e.target.value })
+            }
+          >
+            <option value="customer">Customer</option>
+            <option value="manager">Catering Manager</option>
+          </select>
+
           <label htmlFor="name">Full name</label>
           <input
             id="name"
@@ -95,10 +137,21 @@ export default function RegisterPage() {
             required
           />
 
+          {form.accountType === "manager" && (
+            <p className="auth-notice">
+              Manager accounts require administrator approval before you can
+              access manager features.
+            </p>
+          )}
+
           {error && <p className="auth-error">{error}</p>}
 
           <button className="auth-submit" type="submit" disabled={loading}>
-            {loading ? "Creating account..." : "Create customer account"}
+            {loading
+              ? "Creating account..."
+              : form.accountType === "manager"
+                ? "Apply as Catering Manager"
+                : "Create Customer Account"}
             <span>→</span>
           </button>
         </form>
@@ -114,8 +167,13 @@ export default function RegisterPage() {
         <div className="auth-side-content">
           <span className="auth-side-tag">YOUR EVENT, YOUR WAY</span>
           <h2>Great moments deserve <em>great food.</em></h2>
-          <p>Explore curated menus, book catering packages, and enjoy a seamless event experience.</p>
-          <div className="auth-side-bottom">One place for all your catering needs.</div>
+          <p>
+            Explore curated menus, book catering packages, and enjoy a
+            seamless event experience.
+          </p>
+          <div className="auth-side-bottom">
+            One place for all your catering needs.
+          </div>
         </div>
       </aside>
     </main>

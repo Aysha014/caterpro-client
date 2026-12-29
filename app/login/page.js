@@ -1,13 +1,21 @@
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { authRequest, getAuthToken } from "@/lib/auth";
+import { useRouter, useSearchParams } from "next/navigation";
+import { authRequest, getAuthToken, API_URL } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [form, setForm] = useState({ email: "", password: "" });
+  const searchParams = useSearchParams();
+
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+    accountType: "customer",
+  });
+
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -17,11 +25,64 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const result = await authRequest("sign-in/email", form);
+      const result = await authRequest("sign-in/email", {
+        email: form.email,
+        password: form.password,
+      });
+
+      const user = result.user;
+
+      if (!user) {
+        throw new Error("Unable to retrieve account information.");
+      }
+
+      // Admin accounts retain access regardless of selected account type.
+      if (user.role !== "admin" && user.role !== form.accountType) {
+        await authRequest("sign-out", {});
+        throw new Error(
+          `This account is not registered as a ${form.accountType === "manager" ? "Catering Manager" : "Customer"}. Please select the correct account type.`
+        );
+      }
+
+      // Check manager application status before granting dashboard access.
+      if (user.role === "customer" && form.accountType === "manager") {
+        const token = await getAuthToken();
+
+        const response = await fetch(
+          `${API_URL}/api/manager-applications/status`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            credentials: "include",
+          }
+        );
+
+        const application = await response.json();
+
+        await authRequest("sign-out", {});
+
+        if (application.status === "pending") {
+          throw new Error(
+            "Your Catering Manager application is pending administrator approval."
+          );
+        }
+
+        if (application.status === "rejected") {
+          throw new Error(
+            "Your manager application was rejected. Please contact the administrator."
+          );
+        }
+
+        throw new Error(
+          "No manager application found for this account. Please register as a Catering Manager first."
+        );
+      }
+
       const token = await getAuthToken();
 
       sessionStorage.setItem("caterpro_token", token);
-      sessionStorage.setItem("caterpro_user", JSON.stringify(result.user));
+      sessionStorage.setItem("caterpro_user", JSON.stringify(user));
       window.dispatchEvent(new Event("caterpro-auth-change"));
 
       router.push("/dashboard");
@@ -49,7 +110,32 @@ export default function LoginPage() {
           <p>Sign in to manage your events and catering experiences.</p>
         </div>
 
+        {searchParams.get("registered") === "true" && (
+          <p className="auth-notice">
+            Your customer account has been created. Please sign in.
+          </p>
+        )}
+
+        {searchParams.get("managerApplication") === "pending" && (
+          <p className="auth-notice">
+            Your manager application has been submitted. You can sign in after
+            administrator approval.
+          </p>
+        )}
+
         <form onSubmit={handleSubmit} className="auth-form">
+          <label htmlFor="accountType">Sign in as</label>
+          <select
+            id="accountType"
+            value={form.accountType}
+            onChange={(e) =>
+              setForm({ ...form, accountType: e.target.value })
+            }
+          >
+            <option value="customer">Customer</option>
+            <option value="manager">Catering Manager</option>
+          </select>
+
           <label htmlFor="email">Email address</label>
           <input
             id="email"
@@ -87,10 +173,15 @@ export default function LoginPage() {
 
       <aside className="auth-side">
         <div className="auth-side-content">
-          <span className="auth-side-tag">CELEBRATE BETTER</span>
-          <h2>Make every gathering <em>memorable.</em></h2>
-          <p>Discover exceptional catering, connect with trusted managers, and make your next event effortless.</p>
-          <div className="auth-side-bottom">Thoughtfully prepared. Beautifully served.</div>
+          <span className="auth-side-tag">YOUR EVENT, YOUR WAY</span>
+          <h2>Great moments deserve <em>great food.</em></h2>
+          <p>
+            Explore curated menus, book catering packages, and enjoy a
+            seamless event experience.
+          </p>
+          <div className="auth-side-bottom">
+            One place for all your catering needs.
+          </div>
         </div>
       </aside>
     </main>

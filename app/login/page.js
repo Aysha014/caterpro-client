@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authRequest, getAuthToken, API_URL } from "@/lib/auth";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -39,8 +39,13 @@ export default function LoginPage() {
       // Admin accounts retain access regardless of selected account type.
       if (user.role !== "admin" && user.role !== form.accountType) {
         await authRequest("sign-out", {});
+
         throw new Error(
-          `This account is not registered as a ${form.accountType === "manager" ? "Catering Manager" : "Customer"}. Please select the correct account type.`
+          `This account is not registered as a ${
+            form.accountType === "manager"
+              ? "Catering Manager"
+              : "Customer"
+          }. Please select the correct account type.`
         );
       }
 
@@ -83,6 +88,7 @@ export default function LoginPage() {
 
       sessionStorage.setItem("caterpro_token", token);
       sessionStorage.setItem("caterpro_user", JSON.stringify(user));
+
       window.dispatchEvent(new Event("caterpro-auth-change"));
 
       router.push("/dashboard");
@@ -106,8 +112,12 @@ export default function LoginPage() {
 
         <div className="auth-heading">
           <span className="eyebrow">WELCOME BACK</span>
-          <h1>Good food starts with <span>good company.</span></h1>
-          <p>Sign in to manage your events and catering experiences.</p>
+          <h1>
+            Good food starts with <span>good company.</span>
+          </h1>
+          <p>
+            Sign in to manage your events and catering experiences.
+          </p>
         </div>
 
         {searchParams.get("registered") === "true" && (
@@ -118,13 +128,14 @@ export default function LoginPage() {
 
         {searchParams.get("managerApplication") === "pending" && (
           <p className="auth-notice">
-            Your manager application has been submitted. You can sign in after
-            administrator approval.
+            Your manager application has been submitted. You can sign in
+            after administrator approval.
           </p>
         )}
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label htmlFor="accountType">Sign in as</label>
+
           <select
             id="accountType"
             value={form.accountType}
@@ -137,53 +148,68 @@ export default function LoginPage() {
           </select>
 
           <label htmlFor="email">Email address</label>
+
           <input
             id="email"
             type="email"
             placeholder="you@example.com"
             value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            onChange={(e) =>
+              setForm({ ...form, email: e.target.value })
+            }
             required
           />
 
           <label htmlFor="password">Password</label>
+
           <input
             id="password"
             type="password"
             placeholder="Enter your password"
             value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            onChange={(e) =>
+              setForm({ ...form, password: e.target.value })
+            }
             required
           />
 
           {error && <p className="auth-error">{error}</p>}
 
-          <button className="auth-submit" type="submit" disabled={loading}>
+          <button
+            className="auth-submit"
+            type="submit"
+            disabled={loading}
+          >
             {loading ? "Signing in..." : "Sign in to CaterPro"}
             <span>→</span>
           </button>
         </form>
 
         <p className="auth-switch">
-          New to CaterPro? <Link href="/register">Create an account</Link>
+          New to CaterPro?{" "}
+          <Link href="/register">Create an account</Link>
         </p>
 
-        <Link href="/" className="auth-back">← Back to homepage</Link>
+        <Link href="/" className="auth-back">
+          ← Back to home
+        </Link>
       </section>
-
-      <aside className="auth-side">
-        <div className="auth-side-content">
-          <span className="auth-side-tag">YOUR EVENT, YOUR WAY</span>
-          <h2>Great moments deserve <em>great food.</em></h2>
-          <p>
-            Explore curated menus, book catering packages, and enjoy a
-            seamless event experience.
-          </p>
-          <div className="auth-side-bottom">
-            One place for all your catering needs.
-          </div>
-        </div>
-      </aside>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="auth-page">
+          <section className="auth-card">
+            <p>Loading login page...</p>
+          </section>
+        </main>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }
